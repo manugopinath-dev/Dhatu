@@ -2,6 +2,8 @@
 
 **A small intent engine for TypeScript, built on Sanskrit grammar.** The verb picks the tool. The other words fill its inputs. An LLM joins only when it's needed.
 
+**[See it work](https://www.manugopinath.in/dhatu)**, on a farm, in a hospital and in ten more places, by voice or text.
+
 *Dhātu* (धातु) is the Sanskrit word for a verb root. About 2,500 years ago, the grammarian Pāṇini described sentences as an action, with every other word playing a role in it: who does it, what it is done to, who receives it, with what, from where, and when. That is also what a tool call is.
 
 ```
@@ -22,8 +24,10 @@
 ## Start
 
 ```sh
-npm install dhatu
+npm install github:manugopinath-dev/Dhatu
 ```
+
+It is on its way to npm too. Until then, this installs it from here.
 
 Give your tools a few examples, and some requests that no tool should take:
 

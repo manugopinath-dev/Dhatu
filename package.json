@@ -19,7 +19,7 @@
     "type": "git",
     "url": "git+https://github.com/manugopinath-dev/Dhatu.git"
   },
-  "homepage": "https://github.com/manugopinath-dev/Dhatu#readme",
+  "homepage": "https://www.manugopinath.in/dhatu",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -44,7 +44,8 @@
     "check": "tsc",
     "test": "node --test 'test/*.test.ts'",
     "bench": "node bench/run.ts",
-    "prepublishOnly": "npm run check && npm test && npm run build",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run check && npm test",
     "data": "node bench/download.ts",
     "skill": "node bench/make-skill.ts && node bench/make-device-skill.ts",
     "epics": "node train/epics.ts"
