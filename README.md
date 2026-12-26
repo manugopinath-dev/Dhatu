@@ -14,7 +14,7 @@
 ```
 
 - **Quick:** about 0.05 ms per request on one CPU core. No network, no GPU.
-- **Small:** 14 kB, with no dependencies. It runs in Node, in browsers and on edge workers.
+- **Small:** the engine is 14 kB, with no dependencies. It runs in Node, in browsers and on edge workers.
 - **Plain:** whole numbers only, and the same input always gives the same answer.
 - **Honest:** it says when it isn't sure, so that a person or an LLM can decide.
 - **Portable:** a trained skill with ten tools fits in one QR code.
@@ -75,11 +75,39 @@ An input can have a list of roles, such as `['adhikarana', 'sampradana']`. The f
 
 ## Sanskrit
 
-Sanskrit marks each role with the ending of the word, so the order of the words is free. Dhatu reads simple sentences in Devanagari and in Latin letters, and they reach the same tools:
+Sanskrit marks each role with the ending of the word, so the order of the words is free. Dhatu reads simple requests in Devanagari and in Latin letters, and they reach the same tools:
 
 ```ts
 read('पत्रं मित्राय प्रेषय').roles // { karma: 'patra', sampradana: 'mitra' }
 ```
+
+For real Sanskrit, add the grammar that Dhatu learned from the Ramayana and the Mahabharata:
+
+```ts
+import { read } from 'dhatu'
+import { epics } from 'dhatu/epics'
+
+read('रामो रावणं बाणेन जघान', epics)
+// Rama killed Ravana with an arrow:
+// root: 'han', roles: { karta: 'rāma', karma: 'rāvaṇa', karana: 'bāṇa' }
+
+decide(skill, 'मित्राय सन्देशं प्रेषयिष्यामि', epics)
+// call, send_email, { to: 'mitra', what: 'sandeśa' }
+```
+
+It splits joined words (*nāsti* is *na* and *asti*), finds the role of each word, and finds the root of a verb in forms that nobody listed. Like the rest of Dhatu, it uses only whole numbers. It takes 0.8 MB, so it is a separate import.
+
+Every tenth chapter was kept away from the training, to test on:
+
+| | Chapters it hadn't seen | Hitopadesha, a different book |
+| --- | --- | --- |
+| Role of the word | 91% | 90% |
+| Root of the verb | 88% | 85% |
+| Splits a new word correctly | 79% | 70% |
+
+A short table of endings, which Dhatu used before, found the right role for 43% of the words in the same chapters.
+
+It reads grammar. It doesn't know the stories, and it doesn't translate. In passive sentences, the doer stands in the third case, and Dhatu calls it `karana`. Many modern words are new to it.
 
 ## A skill in a QR code
 
@@ -125,7 +153,7 @@ NLP.js got 87.6% on the bank questions and 82.8% on the 60 English intents.
 - **Examples matter.** With 50 examples per tool, Dhatu caught about half of the requests that need a tool, and with 200 about two thirds.
 - **Give many examples of `other`.** They teach it to stay out of the rest. With thousands of them, about nine in ten of its tool calls were right, even with only 10 examples per tool. With few of both, it can be sure and wrong.
 - **One action per sentence.** "Book a taxi and tell Asha" needs an LLM, or two sentences.
-- **Roles are read in English and simple Sanskrit.** In other languages, Dhatu picks the tool, and the inputs are up to you.
+- **Roles are read in English and Sanskrit.** In other languages, Dhatu picks the tool, and the inputs are up to you.
 - **It understands requests. It doesn't write text or reason.** That is what the LLM is for.
 
 ## Join in
@@ -134,6 +162,7 @@ A new verb is one line, and a very good first contribution. [CONTRIBUTING.md](CO
 
 ## Thanks
 
+- Vālmīki and Vyāsa, for the *Rāmāyaṇa* and the *Mahābhārata*, and Oliver Hellwig, whose [Digital Corpus of Sanskrit](https://github.com/OliverHellwig/sanskrit) (CC BY 4.0) marks the grammar of every word in them. `dhatu/epics` is learned from it.
 - Pāṇini, for the *Aṣṭādhyāyī*, and Frank Rosenblatt, for the perceptron (1958).
 - [MASSIVE](https://github.com/alexa/massive) by Amazon and [BANKING77](https://github.com/PolyAI-LDN/task-specific-datasets) by PolyAI, both CC BY 4.0, for the test sentences. `examples/assistant.skill.txt` is trained on MASSIVE.
 - [NLP.js](https://github.com/axa-group/nlp.js), which showed how far small models go in Node.

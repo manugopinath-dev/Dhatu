@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { decide, learn, packSkill, read, toIast, unpackSkill, type Skill, type Tool } from '../src/index.ts'
+import { epics } from '../src/epics.ts'
 
 const TOOLS: Tool[] = [
   { name: 'send_email', root: 'preṣ', inputs: { to: 'sampradana', what: 'karma', when: 'time' } },
@@ -126,4 +127,26 @@ test('a trained skill travels in one QR code', async () => {
   const { action, tool, inputs } = decide(skill, 'add milk to my shopping list')
   assert.deepEqual({ action, tool, inputs }, { action: 'call', tool: 'add_to_list', inputs: { what: 'milk', list: 'my shopping list' } })
   assert.equal(decide(skill, 'who is the prime minister').action, 'none')
+})
+
+test('reads new forms of a verb with the grammar of the epics', () => {
+  const { root, roles } = read('रामो रावणं बाणेन जघान', epics)
+  assert.equal(root, 'han')
+  assert.deepEqual(roles, { karta: 'rāma', karma: 'rāvaṇa', karana: 'bāṇa' })
+  assert.equal(read('राजा ब्राह्मणेभ्यो धनं ददौ', epics).root, 'dā')
+  assert.equal(read('मित्राय सन्देशं प्रेषयिष्यामि', epics).root, 'preṣ')
+})
+
+test('splits joined words', () => {
+  const { root, roles, isNegated } = read('नास्ति मम धनम्', epics)
+  assert.deepEqual([root, roles, isNegated], ['as', { karta: 'dhana' }, true])
+})
+
+test('an English request with a Sanskrit name stays English', () => {
+  assert.deepEqual(read('send Priyā the report', epics).roles, { sampradana: 'Priyā', karma: 'the report' })
+})
+
+test('a Sanskrit request in a new form reaches the tool', () => {
+  const { action, tool, inputs } = decide(byRoots, 'मित्राय सन्देशं प्रेषयिष्यामि', epics)
+  assert.deepEqual([action, tool, inputs], ['call', 'send_email', { to: 'mitra', what: 'sandeśa' }])
 })

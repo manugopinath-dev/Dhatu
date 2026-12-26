@@ -67,7 +67,7 @@ function unpackRow(text: string, size: number): Int32Array {
 /** 0 is a, 25 is z, 26 is aa. */
 const letters = (index: number): string => (index < 26 ? '' : letters(Math.trunc(index / 26) - 1)) + String.fromCharCode(97 + (index % 26))
 
-async function pipe(bytes: Uint8Array<ArrayBuffer>, through: CompressionStream | DecompressionStream, limit: number): Promise<Uint8Array<ArrayBuffer>> {
+export async function pipe(bytes: Uint8Array<ArrayBuffer>, through: CompressionStream | DecompressionStream, limit: number): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Uint8Array[] = []
   let size = 0
   for await (const chunk of new Blob([bytes]).stream().pipeThrough(through) as unknown as AsyncIterable<Uint8Array>) {

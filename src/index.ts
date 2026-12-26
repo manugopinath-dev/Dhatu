@@ -1,4 +1,5 @@
 import { readEnglish } from './english.ts'
+import type { Grammar } from './grammar.ts'
 import { rank } from './learn.ts'
 import type { Reading } from './reading.ts'
 import { readSanskrit } from './sanskrit.ts'
@@ -6,6 +7,7 @@ import type { Skill, Tool } from './skill.ts'
 import { features } from './text.ts'
 
 export { learn, type Examples, type LearnOptions } from './learn.ts'
+export type { Grammar } from './grammar.ts'
 export type { Reading, Role } from './reading.ts'
 export { ROOTS, rootMeaning, type Root } from './roots.ts'
 export { toIast } from './sanskrit.ts'
@@ -26,12 +28,15 @@ export type Decision = {
   reading: Reading
 }
 
-/** Reads what a sentence asks for, in English or simple Sanskrit. */
-export const read = (text: string): Reading => readSanskrit(text) ?? readEnglish(text)
+/** Reads what a sentence asks for, in English or Sanskrit. With the grammar from `dhatu/epics`, it reads far more Sanskrit. */
+export const read = (text: string, grammar?: Grammar): Reading => sanskritOf(text, grammar) ?? readEnglish(text)
+
+/** "Send Priyā the report" has a Sanskrit letter, but an English verb. */
+const sanskritOf = (text: string, grammar?: Grammar) => (/\p{Script=Devanagari}/u.test(text) || !readEnglish(text).root ? readSanskrit(text, grammar) : null)
 
 /** Decides which tool a request needs, without a network or an LLM. */
-export function decide(skill: Skill, text: string): Decision {
-  const sanskrit = readSanskrit(text)
+export function decide(skill: Skill, text: string, grammar?: Grammar): Decision {
+  const sanskrit = sanskritOf(text, grammar)
   const reading = sanskrit ?? readEnglish(text)
   const byRoot = reading.root ? skill.tools.filter(({ root }) => root === reading.root) : []
 

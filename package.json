@@ -1,6 +1,6 @@
 {
   "name": "dhatu",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A small intent engine in TypeScript, built on Sanskrit grammar. The verb picks the tool, the roles fill its inputs, and an LLM is asked only when it's needed.",
   "keywords": [
     "intent",
@@ -26,6 +26,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./epics": {
+      "types": "./dist/epics.d.ts",
+      "default": "./dist/epics.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -42,7 +46,8 @@
     "bench": "node bench/run.ts",
     "prepublishOnly": "npm run check && npm test && npm run build",
     "data": "node bench/download.ts",
-    "skill": "node bench/make-skill.ts"
+    "skill": "node bench/make-skill.ts",
+    "epics": "node train/epics.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

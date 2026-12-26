@@ -17,7 +17,7 @@ node examples/assistant.ts "wake me up at five am"
 
 - **Add a verb.** In `src/roots.ts`, each line is a root, its meaning and its English verbs. Add your verb to the line with the same action. For a new action, add a line with its Sanskrit root. If you aren't sure of the root, open the pull request anyway and we'll find it together.
 - **Report a sentence that Dhatu misreads.** Open an issue with the sentence, what you got and what you expected.
-- **Add a Sanskrit form.** `src/sanskrit.ts` knows the common endings. Many more are welcome.
+- **Add a Sanskrit form.** `src/sanskrit.ts` has the forms that people use to ask for something. The grammar in `dhatu/epics` is learned, so improve it in `train/epics.ts`, which explains its steps. Try your ideas with `npm run epics dev`, and keep `npm run epics test` for the very end.
 - **Teach it the roles of your language.** `src/english.ts` shows how one language does it. Hindi, Malayalam, Tamil and others mark roles with endings or small words after the noun, which suits Dhatu well.
 
 ## Before you open a pull request
