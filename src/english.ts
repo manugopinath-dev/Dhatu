@@ -69,7 +69,7 @@ export function readEnglish(text: string): Reading {
     // "the order" is a thing and "order it" is an action.
     if (at > 0 && DETERMINERS.has(lower[at - 1]!)) continue
     // "turn the light off": the second half of the verb can come later.
-    const later = lower.findIndex((word, i) => i > at + 1 && i < at + 7 && /^(?:on|off|up)$/.test(word) && endsPhrase(lower, i))
+    const later = lower.findIndex((word, i) => i > at + 1 && i < at + 7 && /^(?:on|off|up|down)$/.test(word) && endsPhrase(lower, i))
     const split = later > 0 ? findRoot(lower[at]!, lower[later]) : null
     if (split?.length === 2) {
       tokens.splice(later, 1)

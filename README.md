@@ -121,6 +121,12 @@ const skill = await unpackSkill(text)
 
 Someone scans the code, and their device has the skill, even offline. A skill holds only words and numbers, never code. Treat a skill from a stranger like any other input: check that its tool names are ones that you offer.
 
+## Devices, robots and the mouse
+
+`examples/devices.skill.txt` knows 17 actions: water a field, switch lights, call for help, bring, place, start, stop, open, close, inspect, set a temperature, clean, click, scroll, type and change a slide. `bench/devices.ts` makes its training sentences from patterns, so copy it to teach your own devices.
+
+It got 93% of 491 requests right. Another AI wrote them, but the patterns were improved on those same requests, so expect less on yours. Of 2,754 unrelated requests from MASSIVE, 3% would have moved something. Let a person confirm anything that could hurt someone, and keep the real emergency stop.
+
 ## How well does it work?
 
 All results are on sentences that Dhatu had never seen. Run `npm run data` and `npm run bench` to repeat them.
@@ -129,11 +135,11 @@ All results are on sentences that Dhatu had never seen. Run `npm run data` and `
 
 | | Right | Time per request |
 | --- | --- | --- |
-| Dhatu | 92.6% | 0.05 ms |
-| Dhatu, skill in one QR code | 88.3% | 0.03 ms |
+| Dhatu | 93.1% | 0.05 ms |
+| Dhatu, skill in one QR code | 88.6% | 0.03 ms |
 | NLP.js, with tuned settings | 92.5% | 0.02 ms |
 
-Dhatu was sure about 85% of the requests, and right in 97% of those. When it called a tool, it was right 94% of the time. It put the right words into the right input for 76% of the inputs.
+Dhatu was sure about 83% of the requests, and right in 97% of those. When it called a tool, it was right 94% of the time. It put the right words into the right input for 76% of the inputs.
 
 **With an LLM.** On 200 of these requests, `gpt-oss-120b` without examples got 93% right and Dhatu 91%. With the LLM only for the requests where Dhatu wasn't sure, about one in five, the two together got 93%. So this pair is as good as the LLM alone, with about 80% fewer LLM calls. 200 requests is a small test, so read these as close to each other.
 
@@ -141,9 +147,9 @@ Dhatu was sure about 85% of the requests, and right in 97% of those. When it cal
 
 | | Right | Sure about | Right when sure |
 | --- | --- | --- | --- |
-| 77 kinds of questions to a bank | 90.7% | 88% | 96% |
-| 60 intents, English | 84.5% | 43% | 98% |
-| 60 intents, Hindi | 82.3% | 21% | 98% |
+| 77 kinds of questions to a bank | 90.8% | 88% | 96% |
+| 60 intents, English | 84.6% | 38% | 98% |
+| 60 intents, Hindi | 82.4% | 21% | 98% |
 | 60 intents, Malayalam | 81.9% | 24% | 99% |
 
 NLP.js got 87.6% on the bank questions and 82.8% on the 60 English intents.
@@ -164,7 +170,7 @@ A new verb is one line, and a very good first contribution. [CONTRIBUTING.md](CO
 
 - Vālmīki and Vyāsa, for the *Rāmāyaṇa* and the *Mahābhārata*, and Oliver Hellwig, whose [Digital Corpus of Sanskrit](https://github.com/OliverHellwig/sanskrit) (CC BY 4.0) marks the grammar of every word in them. `dhatu/epics` is learned from it.
 - Pāṇini, for the *Aṣṭādhyāyī*, and Frank Rosenblatt, for the perceptron (1958).
-- [MASSIVE](https://github.com/alexa/massive) by Amazon and [BANKING77](https://github.com/PolyAI-LDN/task-specific-datasets) by PolyAI, both CC BY 4.0, for the test sentences. `examples/assistant.skill.txt` is trained on MASSIVE.
+- [MASSIVE](https://github.com/alexa/massive) by Amazon and [BANKING77](https://github.com/PolyAI-LDN/task-specific-datasets) by PolyAI, both CC BY 4.0, for the test sentences. `examples/assistant.skill.txt` is trained on MASSIVE, and `examples/devices.skill.txt` partly.
 - [NLP.js](https://github.com/axa-group/nlp.js), which showed how far small models go in Node.
 
 Made by [Manu Gopinath](https://www.manugopinath.in) with Claude. [MIT license](LICENSE).
