@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "train", "test", "bench", "examples"]
+  "include": ["src", "train", "test", "bench", "examples", "cpp"]
 }

@@ -41,7 +41,7 @@ const WHEN = new RegExp(`\\b(?:(?:(?:at|on|by|for|from|in|until|before|after) )?
 const LEADING = /^(?:at|on|by|for|from|in) /i
 const TRAILING = /\s+(?:please|thanks|thank you|now|google|alexa|siri|olly)\W*$/i
 
-const DETERMINERS = new Set(['a', 'an', 'the', 'my', 'your', 'our', 'his', 'her', 'their', 'this', 'that', 'some', 'another', 'two', 'three'])
+export const DETERMINERS = new Set(['a', 'an', 'the', 'my', 'your', 'our', 'his', 'her', 'their', 'this', 'that', 'some', 'another', 'two', 'three'])
 const PRONOUNS = new Set(['me', 'us', 'him', 'them', 'you'])
 const NEGATIONS = /\b(?:don't|dont|do not|never|no need to|not to|stop|won't|shouldn't|must not|should not)\s+(?:\w+ing\b|(?:ever |yet )?)/i
 

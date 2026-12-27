@@ -20,3 +20,24 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+  # After a merge, the C++ gets the new verbs, words and numbers from the TypeScript by itself.
+  cpp:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - name: Save the C++ if it changed
+        run: |
+          git diff --quiet cpp && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the C++ from the TypeScript" cpp/dhatu_tables.h
+          git push
