@@ -17,7 +17,9 @@ export type LearnOptions = {
 }
 type Sample = { features: string[]; label: number }
 
-const ROUNDS = 6
+export const ROUNDS = 6
+/** The default of `target`. */
+export const TARGET = 97
 
 /**
  * Learns from examples with an averaged perceptron, an idea from 1958. It only adds and subtracts whole
@@ -89,7 +91,7 @@ function squeeze(weights: Skill['weights'], maxWeight: number): Skill['weights']
 
 /** Tests on examples it did not learn from, and finds the lead from which enough answers are right. */
 function findSureFrom(samples: Sample[], size: number, options: LearnOptions): number {
-  const { target = 97 } = options
+  const { target = TARGET } = options
   const folds = samples.length > 3000 ? 1 : 5
   const mixed = shuffled(samples)
   const results: { lead: number; isRight: boolean }[] = []

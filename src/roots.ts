@@ -58,18 +58,20 @@ const BY_VERB = new Map(ROOTS.flatMap(({ root, verbs }) => verbs.map((verb) => [
 const BY_ROOT = new Map(ROOTS.map((entry) => [entry.root, entry]))
 export const rootMeaning = (root: string): string | undefined => BY_ROOT.get(root)?.meaning
 
-const IRREGULAR: Record<string, string> = {
+export const IRREGULAR: Record<string, string> = {
   sent: 'send', made: 'make', did: 'do', done: 'do', built: 'build', found: 'find', saw: 'see', seen: 'see', told: 'tell', said: 'say',
   wrote: 'write', written: 'write', woke: 'wake', bought: 'buy', got: 'get', gave: 'give', given: 'give', paid: 'pay', brought: 'bring',
   went: 'go', shown: 'show', put: 'put', set: 'set', read: 'read',
 }
+
+export const ENDINGS = ['ing', 'ed', 'es', 's', 'd']
 
 /** The forms a verb may have been written from: "scheduling" gives "schedul" and "schedule". */
 function baseForms(word: string): string[] {
   const forms = [word]
   const irregular = IRREGULAR[word]
   if (irregular) forms.push(irregular)
-  for (const ending of ['ing', 'ed', 'es', 's', 'd']) {
+  for (const ending of ENDINGS) {
     if (!word.endsWith(ending) || word.length - ending.length < 2) continue
     const stem = word.slice(0, -ending.length)
     forms.push(stem, `${stem}e`)

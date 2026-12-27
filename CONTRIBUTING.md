@@ -24,6 +24,7 @@ node examples/assistant.ts "wake me up at five am"
 
 1. Add a test with a real sentence to `test/dhatu.test.ts`.
 2. Run `npm test` and `npm run check`.
+   If a C++ test fails, you changed how Dhatu decides. Make the same change in `cpp/dhatu.h`, or ask for help in the pull request. New verbs reach the C++ by themselves.
 3. If you changed how Dhatu learns or reads, run `npm run data` once and then `npm run bench`, and put the numbers from before and after in the pull request. Please don't tune Dhatu on the test sentences.
 
 Three things keep Dhatu what it is: no dependencies, whole numbers only, and saying "not sure" instead of guessing.

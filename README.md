@@ -131,6 +131,25 @@ Someone scans the code, and their device has the skill, even offline. A skill ho
 
 It got 93% of 491 requests right. Another AI wrote them, but the patterns were improved on those same requests, so expect less on yours. Of 2,754 unrelated requests from MASSIVE, 3% would have moved something. Let a person confirm anything that could hurt someone, and keep the real emergency stop.
 
+## On a small chip, in C++
+
+`cpp/dhatu.h` and `cpp/dhatu_tables.h` are Dhatu for devices such as an ESP32, without a network. Copy both next to your code:
+
+```cpp
+#include "dhatu.h"
+
+dhatu::Brain brain;
+brain.begin(memory, bytes, 2); // Your memory, and the number of tools
+brain.example("play some jazz", 0);
+brain.example("email my boss", 1);
+brain.example("how tall is everest", -1); // No tool
+brain.learn();
+
+dhatu::Decision d = brain.decide("play my songs"); // d.action, d.tool, d.lead
+```
+
+It learns on the device and picks the same tool as the TypeScript. It leaves out Sanskrit, roles and time, and it needs your examples because it can't load a packed skill. Verbs, words and numbers come from `src` with every `npm run build`, and after every merge. The tests compare the two, so a change to how Dhatu decides can't pass until the C++ does the same.
+
 ## How well does it work?
 
 All results are on sentences that Dhatu had never seen. Run `npm run data` and `npm run bench` to repeat them.
