@@ -3,7 +3,7 @@ import { findRoot } from './roots.ts'
 
 /** Politeness, which carries no meaning for a tool. Longer ones come first. */
 const NOISE =
-  /^(?:(?:don't forget to|do not forget to|hey|hi|hello|ok|okay|please|kindly|just|now|then|also|so|well|and|google|alexa|siri|olly|can you|could you|would you|will you|can i|could i|may i|i want you to|i would like you to|i'd like you to|i want to|i would like to|i'd like to|i need you to|i need to|you should|you must|help me|let's|let us|go ahead and)(?:\s+|,\s*|$))+/i
+  /^(?:(?:don't forget to|do not forget to|hey|hi|hello|ok|okay|please|kindly|just|now|then|also|so|well|and|google|alexa|siri|olly|can you|could you|would you|will you|can i|could i|may i|i want you to|i would like you to|i'd like you to|i want to|i would like to|i'd like to|i need you to|i need to|you should(?! not\b)|you must(?! not\b)|help me|let's|let us|go ahead and)(?:\s+|,\s*|$))+/i
 
 const MARKERS: Record<string, Role> = {
   to: 'sampradana', for: 'sampradana',
@@ -44,6 +44,8 @@ const TRAILING = /\s+(?:please|thanks|thank you|now|google|alexa|siri|olly)\W*$/
 export const DETERMINERS = new Set(['a', 'an', 'the', 'my', 'your', 'our', 'his', 'her', 'their', 'this', 'that', 'some', 'another', 'two', 'three'])
 const PRONOUNS = new Set(['me', 'us', 'him', 'them', 'you'])
 const NEGATIONS = /\b(?:don't|dont|do not|never|no need to|not to|stop|won't|shouldn't|must not|should not)\s+(?:\w+ing\b|(?:ever |yet )?)/i
+/** "Never forget to send it" asks for the opposite. */
+const REMINDERS = /\b(?:don't|dont|do not|must not|should not|never) forget\b/g
 
 const tidy = (text: string) => text.replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '').replace(/\s+/g, ' ')
 
@@ -68,6 +70,8 @@ export function readEnglish(text: string): Reading {
   for (; at < tokens.length; at++) {
     // "the order" is a thing and "order it" is an action.
     if (at > 0 && DETERMINERS.has(lower[at - 1]!)) continue
+    // In "do not send it", "do" is not the verb.
+    if (lower[at] === 'do' && lower[at + 1] === 'not') continue
     // "turn the light off": the second half of the verb can come later.
     const later = lower.findIndex((word, i) => i > at + 1 && i < at + 7 && /^(?:on|off|up|down)$/.test(word) && endsPhrase(lower, i))
     const split = later > 0 ? findRoot(lower[at]!, lower[later]) : null
@@ -87,7 +91,7 @@ export function readEnglish(text: string): Reading {
   let end = at + found.length
   const before = lower.slice(0, at).join(' ')
   reading.verb = lower.slice(at, end).join(' ')
-  reading.isNegated = NEGATIONS.test(`${before} x`)
+  reading.isNegated = NEGATIONS.test(`${before.replace(REMINDERS, '')} x`)
 
   const subject = lower.slice(0, at).filter((word) => !/^(?:please|don't|dont|do|not|never|to|will|should|must|has|have|did|⏱)$/.test(word))
   if (subject.length && !reading.isNegated) set(reading, 'karta', tokens.slice(at - subject.length, at))

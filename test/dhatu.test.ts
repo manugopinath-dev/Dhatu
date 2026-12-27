@@ -27,6 +27,11 @@ test('finds the receiver before the thing', () => {
 test('keeps "not", the time and both halves of a verb', () => {
   assert.equal(read("Don't send it").isNegated, true)
   assert.equal(read("Don't forget to send it").isNegated, false)
+  for (const text of ['do not send the report', 'Please do not send it', 'you must not send it', 'You should not send it']) {
+    const { root, isNegated } = read(text)
+    assert.deepEqual([root, isNegated], ['preṣ', true], text)
+  }
+  for (const text of ['you must send it', 'do not forget to send it', 'you must not forget to send it']) assert.equal(read(text).isNegated, false, text)
   assert.equal(read('wake me up at five am tomorrow').time, 'five am tomorrow')
   const lights = read('turn the kitchen lights off')
   assert.equal(lights.root, 'nirvāp')

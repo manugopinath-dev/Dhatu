@@ -6,7 +6,6 @@
   compares the two, so change both together. dhatu_tables.h is written from src by `npm run build`.
 
   Left out: Sanskrit, the roles and the time, the root of a tool, and packed skills.
-  It says STOP to everything that the TypeScript says "stop" to, and also to "do not" and "must not".
 
   Limits: 399 letters or 60 words in a sentence, 40 tools, and letters from Latin to the Indian alphabets.
 */
@@ -421,8 +420,9 @@ class Brain {
       bool isShort = w.is(i, "don't") || w.is(i, "dont") || w.is(i, "won't") || w.is(i, "shouldn't");
       bool isLong = i + 1 < verb && w.is(i + 1, "not") && (w.is(i, "do") || w.is(i, "must") || w.is(i, "should"));
       int next = i + (isLong ? 2 : 1);
-      if ((isShort || isLong) && next < w.count && w.is(next, "forget")) { i = next; continue; }
-      if (isShort || isLong || w.is(i, "never") || w.is(i, "stop")) return true;
+      bool isNever = w.is(i, "never");
+      if ((isShort || isLong || isNever) && next < w.count && w.is(next, "forget")) { i = next; continue; }
+      if (isShort || isLong || isNever || w.is(i, "stop")) return true;
       if (i + 1 < verb && w.is(i, "not") && w.is(i + 1, "to")) return true;
       if (i + 2 < verb && w.is(i, "no") && w.is(i + 1, "need") && w.is(i + 2, "to")) return true;
     }

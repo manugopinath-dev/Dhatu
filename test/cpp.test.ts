@@ -43,9 +43,7 @@ function compare(names: string[], examples: Examples, sentences: string[]) {
     const decision = decide(skill, text)
     // Sanskrit has its own rules in TypeScript, and C++ leaves it out.
     if (/\p{Script=Devanagari}/u.test(text) || !decision.reading.root) continue
-    // C++ may say "stop" where TypeScript says "call", as in "do not send it". It must never be the other way round.
-    if (action !== 'stop' || decision.action !== 'call') assert.equal(action, decision.action, text)
-    else assert.match(text, /\b(?:do|must|should) not\b/, text)
+    assert.equal(action, decision.action, text)
   }
 }
 
@@ -61,7 +59,7 @@ test('C++ knows every verb, its forms and "not" like TypeScript', { skip }, () =
     tools: { send: ['send the report', 'email my boss', 'mail it to asha'], play: ['play some jazz', 'play the new album', 'put on a song'], open: ['open the door', 'unlock the gate'] },
     other: ['how tall is everest', 'what is the time', 'nice weather'],
   }
-  const starts = ['', "don't ", 'dont ', 'do not ', 'never ', "please don't ", "won't ", 'you should not ', 'you must not ', "don't forget to ", 'do not forget to ', 'no need to ', 'the order ', 'my call never ', 'stop ']
+  const starts = ['', "don't ", 'dont ', 'do not ', 'never ', "please don't ", "won't ", 'you should not ', 'you must not ', "don't forget to ", 'do not forget to ', 'you must not forget to ', 'dont forget to ', 'never forget to ', 'please do not ', 'you should ', 'no need to ', 'the order ', 'my call never ', 'stop ']
   const forms = VERBS.flatMap((verb) => [verb, `${verb}ing`, `${verb}s`, `${verb}ed`])
   compare(Object.keys(examples.tools), examples, [
     ...starts.flatMap((start) => forms.map((verb) => `${start}${verb} the song`)),
