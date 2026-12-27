@@ -58,7 +58,7 @@ export function decide(skill: Skill, text: string, grammar?: Grammar): Decision 
 
 function result(action: Decision['action'], tool: Tool | null, reading: Reading): Decision {
   const inputs = tool ? inputsOf(tool, reading) : {}
-  const missing = Object.keys(tool?.inputs ?? {}).filter((name) => !(name in inputs))
+  const missing = Object.keys(tool?.inputs ?? {}).filter((name) => !Object.hasOwn(inputs, name))
   return { action, tool: tool?.name ?? null, inputs, missing, reading }
 }
 

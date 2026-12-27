@@ -27,7 +27,7 @@ export const TARGET = 97
  */
 export function learn(tools: Tool[], examples: Examples, options: LearnOptions = {}): Skill {
   const samples: Sample[] = [
-    ...tools.flatMap(({ name }, label) => (examples.tools[name] ?? []).map((text) => ({ features: features(text), label }))),
+    ...tools.flatMap(({ name }, label) => (Object.hasOwn(examples.tools, name) ? examples.tools[name]! : []).map((text) => ({ features: features(text), label }))),
     ...(examples.other ?? []).map((text) => ({ features: features(text), label: tools.length })),
   ]
   const size = tools.length + 1
