@@ -22,6 +22,7 @@ struct Decision {
   Action action;
   int tool;   // Best guess, or -1 for none
   int lead;   // How far ahead it is, in hundredths per feature
+  bool isNegated;  // "Don't do it". Look at this if you act on a lead below "sure from".
 };
 
 const int MAX_LETTERS = 400, MAX_WORDS = 60, MAX_FEATURES = 1200;
@@ -254,9 +255,10 @@ class Brain {
     Features f(w);
     int lead = 0, label = slots ? rank(f.list, f.count, &lead) : tools;
     int tool = label == tools ? -1 : label;
-    if (!slots || lead < sureFrom) return {ASK, tool, lead};
-    if (tool < 0) return {NONE, -1, lead};
-    return {isNot(w) ? STOP : CALL, tool, lead};
+    bool isNegated = isNot(w);
+    if (!slots || lead < sureFrom) return {ASK, tool, lead, isNegated};
+    if (tool < 0) return {NONE, -1, lead, isNegated};
+    return {isNegated ? STOP : CALL, tool, lead, isNegated};
   }
 
   size_t memoryUsed() const { return used - start + slots * rowBytes() + samples * (sizeof(Sample) + 6 + sizeof(Result)); }

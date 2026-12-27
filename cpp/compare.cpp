@@ -19,7 +19,7 @@ int main() {
     if (line[0] == 'd') {
       static const char *const ACTIONS[] = {"ask", "call", "none", "stop"};
       dhatu::Decision d = brain.decide(text);
-      printf("%s %d %d\n", ACTIONS[d.action], d.tool, d.lead);
+      printf("%s %d %d %d\n", ACTIONS[d.action], d.tool, d.lead, d.isNegated);
     }
   }
 }

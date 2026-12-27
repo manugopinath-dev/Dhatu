@@ -37,13 +37,13 @@ function compare(names: string[], examples: Examples, sentences: string[]) {
   assert.equal(Number(sureFrom), skill.sureFrom, 'sure from')
   assert.equal(answers.length, sentences.length)
   for (const [i, text] of sentences.entries()) {
-    const [action, tool, lead] = answers[i]!.split(' ')
+    const [action, tool, lead, isNegated] = answers[i]!.split(' ')
     const wanted = rank(skill.weights, features(text), names.length + 1)
     assert.deepEqual([Number(tool), Number(lead)], [wanted.label === names.length ? -1 : wanted.label, wanted.lead], text)
     const decision = decide(skill, text)
     // Sanskrit has its own rules in TypeScript, and C++ leaves it out.
     if (/\p{Script=Devanagari}/u.test(text) || !decision.reading.root) continue
-    assert.equal(action, decision.action, text)
+    assert.deepEqual([action, isNegated === '1'], [decision.action, decision.reading.isNegated], text)
   }
 }
 
