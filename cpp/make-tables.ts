@@ -91,7 +91,7 @@ const Three JOIN[] = ${table(join.map(row), 6)};
 // {letter that is always written apart, letter, mark}
 const Three SPLIT[] = ${table(split.map(row), 6)};
 const Verb VERBS[] = ${table(verbs.map(([verb, root]) => row([quote(verb), `u${quote(root)}`])), 4)};
-const Irregular IRREGULAR[] = ${table(Object.entries(IRREGULAR).map((pair) => row(pair.map(quote))), 6)};
+const Irregular IRREGULAR[] = ${table([...IRREGULAR].map((pair) => row(pair.map(quote))), 6)};
 const char *const ENDINGS[] = ${row(ENDINGS.map(quote))};
 const char *const DETERMINERS[] = ${row([...DETERMINERS].map(quote))};
 }  // namespace dhatu

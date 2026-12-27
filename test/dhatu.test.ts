@@ -38,6 +38,29 @@ test('keeps "not", the time and both halves of a verb', () => {
   assert.equal(lights.roles.karma, 'the kitchen lights')
 })
 
+test('knows a no from a polite request', () => {
+  for (const text of ["You can't send it", 'cannot send it', 'can you not send it', "let's not send it", "make sure you don't send it", 'avoid sending it']) {
+    assert.equal(read(text).isNegated, true, text)
+  }
+  for (const text of ["I can't sleep, send it", 'why not send it', "why don't you send it", "won't you send it", 'make sure to send it', 'never forget to send it']) {
+    const { root, isNegated } = read(text)
+    assert.deepEqual([root, isNegated], ['preṣ', false], text)
+  }
+})
+
+test('names that every JavaScript object has are only words', () => {
+  assert.deepEqual(read('constructor prototype').roles, { karma: 'constructor prototype' })
+  const skill = learn([{ name: 'constructor' }, { name: 'play', inputs: { toString: 'karma' as const } }], { tools: { play: ['play it', 'play this'] }, other: ['hello there'] })
+  const { tool, missing } = decide(skill, 'play')
+  assert.deepEqual([tool, missing], ['play', ['toString']])
+})
+
+test('reads very long text quickly', () => {
+  const start = performance.now()
+  read('at '.repeat(20_000) + 'send')
+  assert.ok(performance.now() - start < 1000)
+})
+
 test('a noun after "the" is not the verb', () => {
   assert.equal(read('send the order to Asha').roles.karma, 'the order')
 })

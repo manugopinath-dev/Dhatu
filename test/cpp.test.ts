@@ -59,10 +59,12 @@ test('C++ knows every verb, its forms and "not" like TypeScript', { skip }, () =
     tools: { send: ['send the report', 'email my boss', 'mail it to asha'], play: ['play some jazz', 'play the new album', 'put on a song'], open: ['open the door', 'unlock the gate'] },
     other: ['how tall is everest', 'what is the time', 'nice weather'],
   }
-  const starts = ['', "don't ", 'dont ', 'do not ', 'never ', "please don't ", "won't ", 'you should not ', 'you must not ', "don't forget to ", 'do not forget to ', 'you must not forget to ', 'dont forget to ', 'never forget to ', 'please do not ', 'you should ', 'no need to ', 'the order ', 'my call never ', 'stop ']
+  const starts = ['', "don't ", 'dont ', 'do not ', 'never ', "please don't ", "won't ", 'you should not ', 'you must not ', "don't forget to ", 'do not forget to ', 'you must not forget to ', 'dont forget to ', 'never forget to ', 'please do not ', 'you should ', 'no need to ', 'the order ', 'my call never ', 'stop ',
+    'can you not ', "let's not ", 'cannot ', "you can't ", "i can't sleep ", 'why not ', "why don't you ", 'why dont we ', "won't you ", 'please avoid ', 'make sure you ', "make sure you don't ", 'please make sure to ', "go ahead and don't "]
   const forms = VERBS.flatMap((verb) => [verb, `${verb}ing`, `${verb}s`, `${verb}ed`])
   compare(Object.keys(examples.tools), examples, [
     ...starts.flatMap((start) => forms.map((verb) => `${start}${verb} the song`)),
+    ...starts.flatMap((start) => ['turn the light off', 'switch the lamp on please', 'wake my brother up tomorrow', 'shut it down in the kitchen'].map((text) => start + text)),
     ...'sent made did done built found saw seen told said wrote written woke bought got gave given paid brought went shown put set read'.split(' ').map((verb) => `we ${verb} it`),
   ])
 })

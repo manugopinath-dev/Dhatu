@@ -1,0 +1,27 @@
+# Changelog
+
+What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
+
+## Unreleased
+
+### Added
+
+- Dhatu in C++, in `cpp/`, for small chips such as an ESP32. `npm run build` and every merge update its verbs, words and numbers, and the tests compare its answers with the TypeScript. ([#1](https://github.com/manugopinath-dev/Dhatu/pull/1))
+- An example for the ESP32 in `cpp/esp32`, and a guide in the README.
+
+### Fixed
+
+- "Do not send it", "you must not send it" and "you should not send it" were read as "send it". ([#1](https://github.com/manugopinath-dev/Dhatu/pull/1))
+- So were "you can't send it", "can you not send it", "let's not send it" and "avoid sending it".
+- "Never forget to send it", "why don't you send it" and "won't you send it" were read as a no.
+- In "make sure to send it", the verb is now "send".
+- The word "constructor" could turn into a role, and a tool with that name stopped `learn` with an error. An input named like something that every JavaScript object has, such as `toString`, was never listed in `missing`.
+- The C++ missed "you can't switch the lamp off", where the two halves of the verb stand apart, and used more stack than an ESP32 has.
+- `read` took seconds for a text of 20,000 words. It now takes milliseconds.
+
+## 0.3.0
+
+- A small intent engine for English, with tools, roles and time.
+- Sanskrit in both scripts, with grammar learned from the Ramayana and the Mahabharata in `dhatu/epics`.
+- 17 actions for devices, robots and the mouse.
+- Skills that fit in one QR code.

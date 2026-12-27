@@ -108,7 +108,9 @@ class Words {
 // The root of an English verb, which may be two words long: "light up". Null if it is not a verb we know.
 class Roots {
  public:
-  static const char16_t *find(const Words &w, int i, int *length = nullptr) {
+  // `next` is the second word, if there is one. Usually that is the word after it.
+  static const char16_t *find(const Words &w, int i, int *length = nullptr) { return find(w, i, i + 1, length); }
+  static const char16_t *find(const Words &w, int i, int next, int *length) {
     uint16_t forms[20][40];
     int sizes[20], n = 0;
     const uint16_t *word = w.text + w.word[i].at;
@@ -137,9 +139,9 @@ class Roots {
       add(word, stem, 'e');
       if (word[stem - 1] == word[stem - 2]) add(word, stem - 1, 0);
     }
-    if (i + 1 < w.count)
+    if (next < w.count)
       for (int f = 0; f < n; f++)
-        if (const char16_t *root = look(forms[f], sizes[f], w.text + w.word[i + 1].at, w.word[i + 1].length)) {
+        if (const char16_t *root = look(forms[f], sizes[f], w.text + w.word[next].at, w.word[next].length)) {
           if (length) *length = 2;
           return root;
         }
@@ -172,9 +174,10 @@ class Roots {
 class Features {
  public:
   int count = 0;
-  uint64_t list[MAX_FEATURES];
+  uint64_t *list;
 
-  explicit Features(const Words &w) {
+  // It needs room for MAX_FEATURES numbers. That is too much for the stack of a small chip.
+  Features(const Words &w, uint64_t *room) : list(room) {
     for (int i = 0; i < w.count; i++) {
       const uint16_t *a = w.text + w.word[i].at;
       int size = w.word[i].length;
@@ -212,19 +215,29 @@ class Brain {
   int tools = 0, samples = 0, sureFrom = 1;
   bool full = false;  // The memory was too small for all examples
 
-  // 400 kB is enough for about 300 short sentences and 20 tools.
+  // The more examples and tools, the more memory. README.md has a table.
   void begin(void *memory, size_t bytes, int toolCount) {
     start = (uint8_t *)(((uintptr_t)memory + 7) & ~(uintptr_t)7);
     end = align((uint8_t *)memory + bytes);
+    size_t space = MAX_FEATURES * sizeof(uint64_t);
+    if (!memory || bytes < space + 1024) {
+      end = start;
+      scratch = nullptr;
+      tools = 0;
+      return clear();
+    }
+    end -= space;
+    scratch = (uint64_t *)end;
     tools = toolCount < MAX_TOOLS ? toolCount : MAX_TOOLS;
     clear();
   }
-  void clear() { samples = 0; used = start; slots = 0; full = false; }
+  void clear() { samples = 0; used = start; slots = 0; full = end == start; }
 
   // Teach one sentence. tool -1 means: none of the tools fits this. Call learn() after the last one.
   bool example(const char *text, int tool) {
+    if (!scratch) return false;
     Words w(text);
-    Features f(w);
+    Features f(w, scratch);
     size_t need = f.count * sizeof(uint64_t);
     // Sentences grow from the front. The list of where they are grows from the back.
     slots = 0;  // The table of what was learned gives its place to new sentences
@@ -252,7 +265,8 @@ class Brain {
 
   Decision decide(const char *text) const {
     Words w(text);
-    Features f(w);
+    if (!scratch) return {ASK, -1, 0, isNot(w)};
+    Features f(w, scratch);
     int lead = 0, label = slots ? rank(f.list, f.count, &lead) : tools;
     int tool = label == tools ? -1 : label;
     bool isNegated = isNot(w);
@@ -267,7 +281,7 @@ class Brain {
   struct alignas(8) Sample { uint64_t *features; int32_t count, label; };
   struct Result { int32_t lead; int32_t right; };
   uint8_t *start = nullptr, *end = nullptr, *used = nullptr;
-  uint64_t *keys = nullptr;
+  uint64_t *keys = nullptr, *scratch = nullptr;
   int32_t *rows = nullptr, *sums = nullptr;
   uint16_t *orderA = nullptr, *orderB = nullptr, *orderC = nullptr;
   Result *results = nullptr;
@@ -408,28 +422,46 @@ class Brain {
     return sure > 1 ? sure : 1;
   }
 
-  // "Don't play a story": a word for "not" that comes before the verb.
+  // "Don't play a story": a word for "not" that comes before the verb. The same rules as in src/english.ts.
   static bool isNot(const Words &w) {
     int verb = 0;
     for (; verb < w.count; verb++) {
-      // "The order" is a thing and "order it" is an action. The "do" of "do not" is no verb either.
+      // "The order" is a thing and "order it" is an action.
       if (verb && isDeterminer(w, verb - 1)) continue;
-      if (w.is(verb, "do") && verb + 1 < w.count && w.is(verb + 1, "not")) continue;
-      if (Roots::find(w, verb)) break;
+      // The first word of these is no verb here.
+      if (pair(w, verb, "do", "not") || pair(w, verb, "make", "sure") || pair(w, verb, "go", "ahead")) continue;
+      if (Roots::find(w, verb) || isSplit(w, verb)) break;
     }
     if (verb == w.count) return false;
     for (int i = 0; i < verb; i++) {
-      bool isShort = w.is(i, "don't") || w.is(i, "dont") || w.is(i, "won't") || w.is(i, "shouldn't");
-      bool isLong = i + 1 < verb && w.is(i + 1, "not") && (w.is(i, "do") || w.is(i, "must") || w.is(i, "should"));
+      bool isShort = w.is(i, "don't") || w.is(i, "dont") || w.is(i, "never");
+      bool isLong = i + 1 < verb && (pair(w, i, "do", "not") || pair(w, i, "must", "not") || pair(w, i, "should", "not"));
       int next = i + (isLong ? 2 : 1);
-      bool isNever = w.is(i, "never");
-      if ((isShort || isLong || isNever) && next < w.count && w.is(next, "forget")) { i = next; continue; }
-      if (isShort || isLong || isNever || w.is(i, "stop")) return true;
-      if (i + 1 < verb && w.is(i, "not") && w.is(i + 1, "to")) return true;
-      if (i + 2 < verb && w.is(i, "no") && w.is(i + 1, "need") && w.is(i + 2, "to")) return true;
+      if (isShort || isLong) {
+        if (w.is(next, "forget")) { i = next; continue; }
+        // "Why don't you play it" is a yes
+        if (!isLong && !w.is(i, "never") && i && w.is(i - 1, "why") && (w.is(next, "you") || w.is(next, "we"))) continue;
+        return true;
+      }
+      if (w.is(i, "won't") && !w.is(next, "you")) return true;
+      if (w.is(i, "shouldn't") || w.is(i, "stop")) return true;
+      if (i + 1 < verb && pair(w, i, "not", "to")) return true;
+      if (i + 2 < verb && pair(w, i, "no", "need") && w.is(i + 2, "to")) return true;
+    }
+    int last = verb - 1;
+    if (last > 0 && (w.is(last, "double") || w.is(last, "right"))) last--;  // "Double-click" is one verb
+    if (last < 0 || (last && w.is(last - 1, "why"))) return false;
+    return w.is(last, "not") || w.is(last, "can't") || w.is(last, "cannot") || w.is(last, "avoid");
+  }
+  // "Turn the light off": the second half of the verb can come later.
+  static bool isSplit(const Words &w, int i) {
+    for (int k = i + 2; k < i + 7 && k < w.count; k++) {
+      int length = 0;
+      if ((w.is(k, "on") || w.is(k, "off") || w.is(k, "up") || w.is(k, "down")) && Roots::find(w, i, k, &length) && length == 2) return true;
     }
     return false;
   }
+  static bool pair(const Words &w, int i, const char *a, const char *b) { return i + 1 < w.count && w.is(i, a) && w.is(i + 1, b); }
   static bool isDeterminer(const Words &w, int i) {
     for (const char *d : DETERMINERS) if (w.is(i, d)) return true;
     return false;

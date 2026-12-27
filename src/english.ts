@@ -3,15 +3,15 @@ import { findRoot } from './roots.ts'
 
 /** Politeness, which carries no meaning for a tool. Longer ones come first. */
 const NOISE =
-  /^(?:(?:don't forget to|do not forget to|hey|hi|hello|ok|okay|please|kindly|just|now|then|also|so|well|and|google|alexa|siri|olly|can you|could you|would you|will you|can i|could i|may i|i want you to|i would like you to|i'd like you to|i want to|i would like to|i'd like to|i need you to|i need to|you should(?! not\b)|you must(?! not\b)|help me|let's|let us|go ahead and)(?:\s+|,\s*|$))+/i
+  /^(?:(?:don't forget to|do not forget to|hey|hi|hello|ok|okay|please|kindly|just|now|then|also|so|well|and|google|alexa|siri|olly|can you|could you|would you|will you|can i|could i|may i|i want you to|i would like you to|i'd like you to|i want to|i would like to|i'd like to|i need you to|i need to|you should(?! not\b)|you must(?! not\b)|help me|let's|let us|go ahead and|make sure to|make sure that you|make sure you)(?:\s+|,\s*|$))+/i
 
-const MARKERS: Record<string, Role> = {
+const MARKERS = new Map<string, Role>(Object.entries<Role>({
   to: 'sampradana', for: 'sampradana',
   from: 'apadana',
   with: 'karana', using: 'karana', via: 'karana', by: 'karana', through: 'karana',
   in: 'adhikarana', on: 'adhikarana', at: 'adhikarana', into: 'adhikarana', inside: 'adhikarana', under: 'adhikarana', onto: 'adhikarana', near: 'adhikarana',
   about: 'karma', regarding: 'karma',
-}
+}))
 
 const NUMBER = String.raw`(?:\d{1,2}(?:[:.]\d{2})?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)(?: (?:one|two|three|four|five|six|seven|eight|nine))?|sixty|half|an?)`
 const DAY = '(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?(?! meeting)'
@@ -44,8 +44,10 @@ const TRAILING = /\s+(?:please|thanks|thank you|now|google|alexa|siri|olly)\W*$/
 export const DETERMINERS = new Set(['a', 'an', 'the', 'my', 'your', 'our', 'his', 'her', 'their', 'this', 'that', 'some', 'another', 'two', 'three'])
 const PRONOUNS = new Set(['me', 'us', 'him', 'them', 'you'])
 const NEGATIONS = /\b(?:don't|dont|do not|never|no need to|not to|stop|won't|shouldn't|must not|should not)\s+(?:\w+ing\b|(?:ever |yet )?)/i
-/** "Never forget to send it" asks for the opposite. */
-const REMINDERS = /\b(?:don't|dont|do not|must not|should not|never) forget\b/g
+/** These say no only right before the verb. "I can't sleep, play music" still wants music, and "why not play it" is a yes. */
+const NEGATED_VERB = /(?<!\bwhy )\b(?:not|can't|cannot|avoid) x$/
+/** "Never forget to send it" and "why don't you send it" ask for the opposite. */
+const REMINDERS = /\b(?:don't|dont|do not|must not|should not|never) forget\b|\bwhy (?:don't|dont) (?:you|we)\b|\bwon't you\b/g
 
 const tidy = (text: string) => text.replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '').replace(/\s+/g, ' ')
 
@@ -70,11 +72,12 @@ export function readEnglish(text: string): Reading {
   for (; at < tokens.length; at++) {
     // "the order" is a thing and "order it" is an action.
     if (at > 0 && DETERMINERS.has(lower[at - 1]!)) continue
-    // In "do not send it", "do" is not the verb.
-    if (lower[at] === 'do' && lower[at + 1] === 'not') continue
+    // In "do not send it" and "make sure you send it", the first word is not the verb.
+    if ((lower[at] === 'do' && lower[at + 1] === 'not') || (lower[at] === 'make' && lower[at + 1] === 'sure')) continue
     // "turn the light off": the second half of the verb can come later.
-    const later = lower.findIndex((word, i) => i > at + 1 && i < at + 7 && /^(?:on|off|up|down)$/.test(word) && endsPhrase(lower, i))
-    const split = later > 0 ? findRoot(lower[at]!, lower[later]) : null
+    const near = lower.slice(at + 2, at + 7).findIndex((word, i) => /^(?:on|off|up|down)$/.test(word) && endsPhrase(lower, at + 2 + i))
+    const later = at + 2 + near
+    const split = near >= 0 ? findRoot(lower[at]!, lower[later]) : null
     if (split?.length === 2) {
       tokens.splice(later, 1)
       lower.splice(later, 1)
@@ -91,14 +94,15 @@ export function readEnglish(text: string): Reading {
   let end = at + found.length
   const before = lower.slice(0, at).join(' ')
   reading.verb = lower.slice(at, end).join(' ')
-  reading.isNegated = NEGATIONS.test(`${before.replace(REMINDERS, '')} x`)
+  const sentence = `${before.replace(REMINDERS, '')} x`
+  reading.isNegated = NEGATIONS.test(sentence) || NEGATED_VERB.test(sentence)
 
   const subject = lower.slice(0, at).filter((word) => !/^(?:please|don't|dont|do|not|never|to|will|should|must|has|have|did|⏱)$/.test(word))
   if (subject.length && !reading.isNegated) set(reading, 'karta', tokens.slice(at - subject.length, at))
 
   // "Send Priya the report" and "send me the report": the receiver stands before the thing.
   const [first, second] = [tokens[end], lower[end + 1]]
-  if (first && second && (PRONOUNS.has(lower[end]!) || /^\p{Lu}/u.test(first)) && (DETERMINERS.has(second) || PRONOUNS.has(lower[end]!)) && !MARKERS[second]) {
+  if (first && second && (PRONOUNS.has(lower[end]!) || /^\p{Lu}/u.test(first)) && (DETERMINERS.has(second) || PRONOUNS.has(lower[end]!)) && !MARKERS.has(second)) {
     set(reading, 'sampradana', [first])
     end++
   }
@@ -111,7 +115,7 @@ function fillRoles(reading: Reading, tokens: string[], lower: string[], from: nu
   let role: Role = 'karma'
   let part: string[] = []
   for (let i = from; i < tokens.length; i++) {
-    const marker = MARKERS[lower[i]!]
+    const marker = MARKERS.get(lower[i]!)
     if (!marker || i === tokens.length - 1) {
       if (tokens[i] !== '⏱') part.push(tokens[i]!)
       continue
@@ -124,7 +128,7 @@ function fillRoles(reading: Reading, tokens: string[], lower: string[], from: nu
   return reading
 }
 
-const endsPhrase = (lower: string[], i: number) => i === lower.length - 1 || lower[i + 1] === '⏱' || MARKERS[lower[i + 1]!] !== undefined
+const endsPhrase = (lower: string[], i: number) => i === lower.length - 1 || lower[i + 1] === '⏱' || MARKERS.has(lower[i + 1]!)
 
 const SPEAKER = /^(?:me|us)$/i
 /** Keeps the first phrase with a role, because a second one mostly describes the first. "Me" gives way to anything. */
