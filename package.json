@@ -1,6 +1,6 @@
 {
   "name": "dhatu",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "A small intent engine in TypeScript, built on Sanskrit grammar. The verb picks the tool, the roles fill its inputs, and an LLM is asked only when it's needed.",
   "keywords": [
     "intent",

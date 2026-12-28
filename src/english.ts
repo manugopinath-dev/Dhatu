@@ -43,6 +43,9 @@ const TRAILING = /\s+(?:please|thanks|thank you|now|google|alexa|siri|olly)\W*$/
 
 export const DETERMINERS = new Set(['a', 'an', 'the', 'my', 'your', 'our', 'his', 'her', 'their', 'this', 'that', 'some', 'another', 'two', 'three'])
 const PRONOUNS = new Set(['me', 'us', 'him', 'them', 'you'])
+/** A no at the start of a sentence whose verb we don't know. */
+const OPENS_WITH_NO = /^(?:(?:please|no|ok|okay|hey|and|but|you|we|let's) )*(?:don't|dont|do not|not|never|must not|should not|shouldn't|avoid|no need to) (?!forget\b|mind\b)/
+
 const NEGATIONS = /\b(?:don't|dont|do not|never|no need to|not to|stop|won't|shouldn't|must not|should not)\s+(?:\w+ing\b|(?:ever |yet )?)/i
 /** These say no only right before the verb. "I can't sleep, play music" still wants music, and "why not play it" is a yes. */
 const NEGATED_VERB = /(?<!\bwhy )\b(?:not|can't|cannot|avoid) x$/
@@ -89,7 +92,11 @@ export function readEnglish(text: string): Reading {
   }
   const reading: Reading = { root: found?.root ?? null, verb: null, roles: {}, time: times.join(' ') || null, isNegated: false }
   // "Weather in Delhi" has no verb, but Delhi is still the place.
-  if (!found) return fillRoles(reading, tokens, lower, 0)
+  if (!found) {
+    // "Don't feed the cat" is a no, also when nobody told Dhatu what feeding is.
+    reading.isNegated = OPENS_WITH_NO.test(lower.join(' '))
+    return fillRoles(reading, tokens, lower, 0)
+  }
 
   let end = at + found.length
   const before = lower.slice(0, at).join(' ')
