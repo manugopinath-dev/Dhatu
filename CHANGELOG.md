@@ -2,6 +2,13 @@
 
 What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
 
+## 0.5.0
+
+### Added
+
+- `talk`: when Dhatu has a doubt or an input is missing, it asks a question, waits for the answer and goes on with the first request. Your own tool can ask in the middle of its work too. `decide` works as before, so nothing changes until you call `talk`. The README explains [why and how](README.md#ask-and-wait).
+- An example in `examples/talk.ts`.
+
 ## 0.4.0
 
 The first version on npm: `npm install dhatu`.
