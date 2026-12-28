@@ -129,7 +129,7 @@ test('C++ holds a conversation like TypeScript', { skip }, () => {
   const skill = learn(NAMES.map((name) => ({ name, inputs: { what: 'karma' as const } })), PUMP)
   // The TypeScript names the first input by its role, so give it the same question.
   const wording = ({ about, tool }: { about: string; tool: string | null }) => (about === 'input' ? 'Who is there?' : about === 'tool' ? `Do you mean "${tool}"?` : undefined)
-  const starts = ['start the pump', 'water the field', 'stop the pump', 'something about the plants', 'maybe the gate', 'how are you', "don't start the pump", 'please never water that thing', '']
+  const starts = ['start the pump', 'water the field', 'stop the pump', 'something about the plants', 'maybe the gate', 'how are you', "don't start the pump", 'please never water that thing', 'never mind', 'yes', 'no', 'stop', 'cancel that please', '']
   const answers = ['yes', 'yes please', 'no', 'no thanks', 'hmm', "I don't know", 'never mind', 'forget it', 'cancel that please', 'open the gate', 'no, open the gate', 'stop the pump', 'what is the time', "don't start the pump", 'हाँ', 'नहीं', '', '?']
   for (const start of starts) {
     for (const answer of answers) {

@@ -110,7 +110,9 @@ class Talk {
   Turn start(const char *text) {
     forget();
     Decision d = brain.decide(text);
-    if (d.action == NONE) return {NONE, -1, NOTHING_ASKED, ""};
+    // "Never mind" or "yes" when nothing waits. "Stop" can still be a request, and so can the verb of a tool.
+    bool isSure = d.action == CALL && hasVerb(text);
+    if (d.action == NONE || (!isSure && isOnlyReply(text))) return {NONE, -1, NOTHING_ASKED, ""};
     // Not sure what, but the person said not to. A question could turn a yes into the opposite.
     if (d.isNegated) return {STOP, d.tool, NOTHING_ASKED, ""};
     if (d.action == ASK && d.tool < 0) {
@@ -330,6 +332,14 @@ class Talk {
       if (!isSmall) return false;
     }
     return true;
+  }
+
+  static bool isOnlyReply(const char *text) {
+    const char *rest = text;
+    if (replyOf(text, &rest) != OTHER && !*rest) return true;
+    Words w(text);
+    for (int i = 0; i < w.count; i++) if (w.is(i, "stop")) return false;
+    return isCancel(text);
   }
 
   // "What do you mean?" and "I don't know" are no answer.

@@ -119,3 +119,25 @@ test('asks nothing about inputs unless you say that they are needed', () => {
   assert.deepEqual(turn, plain)
   assert.equal(question, null)
 })
+
+test('works for tools without a root or a time', () => {
+  const office = learn([{ name: 'send', inputs: { to: 'sampradana', what: 'karma' } }, { name: 'play', inputs: { what: 'karma' } }], {
+    tools: { send: ['email the report to asha', 'send a mail to my boss', 'mail the slides', 'send the invoice to priya'], play: ['play some jazz', 'put on my workout songs', 'play the new album', 'play a song'] },
+    other: ['what is the time', 'how tall is everest', 'tell me a joke', 'who won the match'],
+  })
+  const say = (...sentences: string[]) => {
+    const conversation = talk(office, { needs: { send: ['to'] } })
+    return sentences.map((text) => conversation.say(text)).at(-1)!
+  }
+  assert.deepEqual(say('send the invoice', 'to Meera tomorrow').inputs, { what: 'the invoice', to: 'Meera' })
+  // Saying the request again isn't an answer, but the new words count.
+  assert.deepEqual([say('send the invoice', 'send the slides').action, say('send the invoice', 'send the slides').inputs], ['ask', { what: 'the slides' }])
+  assert.deepEqual(say('send the invoice', 'send the slides to Meera').inputs, { what: 'the slides', to: 'Meera' })
+})
+
+test('a reply with nothing waiting does nothing', () => {
+  for (const text of ['never mind', 'yes', 'no', 'No thanks.', 'cancel']) {
+    const { action, tool, isWaiting } = hear(text)
+    assert.deepEqual([action, tool, isWaiting], ['none', null, false], text)
+  }
+})

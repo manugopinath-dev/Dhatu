@@ -94,6 +94,9 @@ export function talk(skill: Skill, options: TalkOptions = {}): Talk {
     waiting = null
     const decision = decide(skill, text, grammar)
     const tool = decision.tool === null ? null : toolOf(decision.tool)
+    // "Never mind" or "yes" when nothing waits. "Stop" can still be a request, and so can the verb of a tool.
+    const isSure = decision.action === 'call' && decision.reading.root !== null
+    if (!isSure && isOnlyReply(text) && !/\bstop\b/i.test(text)) return { ...decision, action: 'none', tool: null, inputs: {}, missing: [], question: null }
     if (decision.action === 'call' && tool) return goOn(tool, decision.inputs, decision.reading)
     if (decision.action !== 'ask') return { ...decision, question: null }
     // "Do you mean ...?" after "don't send it" would turn a yes into the opposite. Not doing it is always safe.
@@ -152,12 +155,12 @@ export function talk(skill: Skill, options: TalkOptions = {}): Talk {
     // "Play some jazz" can be what to remind about, or a change of mind. Only the person knows.
     if (next.action === 'call' && next.tool !== tool.name && next.reading.root) return wait(tool, held.inputs, input, next.reading, held.question, answer)
     if (NO_ANSWER.test(answer) || answer.match(YES)?.[0] === answer) return wait(tool, held.inputs, input, next.reading, held.question)
-    return take(held, input, tool, answer)
+    return take(held, input, tool, answer, next.action === 'call' && next.tool === tool.name)
   }
 
-  function take(held: Waiting, input: string, tool: Tool, answer: string): Turn {
+  function take(held: Waiting, input: string, tool: Tool, answer: string, isSameRequest = false): Turn {
     const reading = read(answer, grammar)
-    const inputs = merge(tool, held.inputs, input, answer, reading)
+    const inputs = merge(tool, held.inputs, input, answer, reading, isSameRequest)
     // It didn't answer the question, so the same question waits.
     if (!Object.hasOwn(inputs, input)) return wait(tool, inputs, input, reading, held.question)
     return goOn(tool, inputs, reading)
@@ -188,6 +191,7 @@ export function talk(skill: Skill, options: TalkOptions = {}): Talk {
   }
 }
 
+const isOnlyReply = (text: string) => CANCEL.test(text) || [YES, NO].some((reply) => reply.test(text) && /^(?:(?:please|thanks|thank you)[\s.!]*)?$/i.test(text.replace(reply, '')))
 const missingOf = (tool: Tool, inputs: Record<string, string>) => Object.keys(tool.inputs ?? {}).filter((name) => !Object.hasOwn(inputs, name))
 const nameOf = (tool: string) => tool.replaceAll('_', ' ')
 
@@ -200,10 +204,10 @@ function word(tool: Tool, input: string | null): string {
 }
 
 /** Adds what an answer says to the inputs. `asked` is the input that the question was about. */
-function merge(tool: Tool, inputs: Record<string, string>, asked: string | null, answer: string, reading: Decision['reading']): Record<string, string> {
+function merge(tool: Tool, inputs: Record<string, string>, asked: string | null, answer: string, reading: Decision['reading'], isSameRequest = false): Record<string, string> {
   const merged = { ...inputs }
   // "Send it to Meera" says the whole request again, so its inputs count as they are.
-  if (reading.root && reading.root === tool.root) {
+  if (reading.root && (reading.root === tool.root || isSameRequest)) {
     for (const [name, value] of Object.entries(inputsOf(tool, reading))) {
       if (!POINTS_BACK.test(value) || !Object.hasOwn(merged, name)) merged[name] = value
     }
@@ -226,7 +230,8 @@ function merge(tool: Tool, inputs: Record<string, string>, asked: string | null,
     const isAnswer = asked !== null && free.includes(asked) && (takes(tool, asked, source) || (source === 'karma' && !isTime))
     const name = isAnswer ? asked : free.find((name) => takes(tool, name, source))
     if (name) added[name] = value
-    else isAllUsed = false
+    // "To Meera tomorrow" names Meera, also for a tool that takes no time.
+    else if (source !== 'time' || !asked || takes(tool, asked, 'karma')) isAllUsed = false
   }
   if (!asked || (isAllUsed && Object.hasOwn(added, asked))) return { ...merged, ...added }
   // Words that fit nowhere belong to the answer, as in "a friend from school". A time only answers "when?".

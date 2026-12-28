@@ -11,6 +11,9 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 ### Fixed
 
 - `talk` asked "Do you mean "send email"?" after "don't send it" when it wasn't sure about the tool, so a "yes" could send it. Now it stops and doesn't ask.
+- "Never mind" or "yes" with nothing waiting could be read as a request.
+- "To Meera tomorrow" became the whole name when the tool takes no time.
+- Saying the request again, as in "send the slides" after "to whom?", counted as the answer when the tool had no `root`.
 
 ## 0.5.0
 

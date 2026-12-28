@@ -67,7 +67,7 @@ For steps that can't be undone, such as payments, ask the person to confirm even
 
 ## Ask and wait
 
-*New in 0.5.0.* `decide` reads one sentence and forgets it. `talk` holds a conversation: when something is unclear, it asks a question, waits, and then goes on with the first request.
+*New in 0.5.1.* `decide` reads one sentence and forgets it. `talk` holds a conversation: when something is unclear, it asks a question, waits, and then goes on with the first request.
 
 ```
 You    send the invoice
@@ -324,7 +324,7 @@ Memory that it needs, for short sentences and as many without a tool as for each
 
 A plain ESP32 has about 100 kB free in one piece. For more, take a board with PSRAM, such as an ESP32-S3 N16R8, and switch PSRAM on under **Tools**. The example then uses it.
 
-The C++ reads text only. For speech, add something that turns it into text. It leaves out Sanskrit, roles, time and packed skills. The example compiles for the ESP32 and the ESP32-S3, and was run on a simulated ESP32. It hasn't been tried on a real board yet, so [tell us how it goes](https://github.com/manugopinath-dev/Dhatu/issues).
+The C++ reads text only. For speech, add something that turns it into text. It leaves out Sanskrit, roles, time and packed skills. The examples compile for the ESP32 and were run on a simulated one. They haven't been tried on a real board yet, so [tell us how it goes](https://github.com/manugopinath-dev/Dhatu/issues).
 
 Verbs, words and numbers come from `src` with every `npm run build`, and after every merge. The tests compare both versions, so a change to how Dhatu decides can't pass until the C++ does the same.
 
