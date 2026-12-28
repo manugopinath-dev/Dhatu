@@ -61,9 +61,102 @@ const { action, tool, inputs } = decide(skill, 'send the invoice to Meera tomorr
 | `call` | Use `tool` with `inputs`. `missing` lists the inputs that the sentence doesn't give. |
 | `none` | No tool fits this request. |
 | `stop` | The person said not to do it, as in "don't play the news", "do not play it" or "you can't play it". |
-| `ask` | Not sure. Ask the person, or pass the request to an LLM. `tool` is the best guess. |
+| `ask` | Not sure. Ask the person, or pass the request to an LLM. `tool` is the best guess. [`talk`](#ask-and-wait) can ask for you. |
 
 For steps that can't be undone, such as payments, ask the person to confirm even when Dhatu is sure.
+
+## Ask and wait
+
+*New in 0.5.0.* `decide` reads one sentence and forgets it. `talk` holds a conversation: when something is unclear, it asks a question, waits, and then goes on with the first request.
+
+```
+You    send the invoice
+Dhatu  Send email: to whom?
+You    to Meera tomorrow
+Dhatu  call send_email { what: 'the invoice', to: 'Meera', when: 'tomorrow' }
+```
+
+### Why it is here
+
+`decide` has always said `ask` when it wasn't sure, and listed the inputs that were `missing`. The rest was up to you: write the question, wait, remember the first request, and fit "to Meera" into it. That is easy to get wrong:
+
+- "To Meera" has no verb. On its own, no tool fits it.
+- The answer can hold more than you asked for, as in "to Meera tomorrow".
+- People change their minds. They say "never mind", or ask for something else instead.
+- A doubt can come up late, when your tool finds two people called Meera.
+
+Every app needed the same steps, so now they are in one place. A short question is better than a wrong guess, and it often saves a call to an LLM.
+
+It is something you switch on by calling `talk`. `decide` works exactly as before, so nothing changes for the code you already have. `talk` adds about 2 kB, compressed, and only when you import it.
+
+### Use it
+
+```ts
+import { talk } from 'dhatu'
+
+const conversation = talk(skill, { needs: { send_email: ['to', 'what'] } })
+
+conversation.say('send the invoice')
+// { action: 'ask', question: 'Send email: to whom?', tool: 'send_email', inputs: { what: 'the invoice' }, … }
+
+conversation.say('to Meera')
+// { action: 'call', question: null, tool: 'send_email', inputs: { what: 'the invoice', to: 'Meera' }, … }
+```
+
+`needs` lists the inputs that a tool can't work without. Dhatu asks only for those, one at a time. The others stay in `missing`, as with `decide`.
+
+`say` gives the same answer as `decide`, with a `question` added. Show or speak the question when `action` is `ask`, and pass the reply to `say`. Dhatu waits as long as it takes. Use one conversation for each person.
+
+| The person says | What Dhatu does |
+| --- | --- |
+| "Meera", "to Meera", "it's for Meera", "send it to Meera" | Fills the input and goes on. |
+| "Tomorrow", when it asked "to whom?" | Keeps the time, and asks again. |
+| "Hmm", "I don't know", "what do you mean?" | Asks again. |
+| "No", "never mind", "cancel", "don't send it" | Drops the request, with `stop`. |
+| "Play some jazz" | Asks "Shall I leave that, and play music now?", and waits for a yes or no. |
+
+When it isn't sure about the tool itself, it asks `Do you mean "send email"?` first. When it has no guess at all, it asks the person to say it in another way, and nothing waits. That is a good moment for an LLM.
+
+### Ask in the middle of the work
+
+Your tool can have a doubt too. Give the call back with `ask`, and the answer brings the same call again with the new input:
+
+```ts
+const turn = conversation.say('send the invoice to Meera')
+
+if (turn.action === 'call' && peopleCalled(turn.inputs.to).length > 1) {
+  conversation.ask(turn, 'to', 'Meera Nair or Meera Das?')
+}
+
+conversation.say('Meera Das')
+// call, send_email, { what: 'the invoice', to: 'Meera Das' }
+```
+
+Dhatu doesn't run your tools, so it can't pause one that is already working. Ask before the step that matters.
+
+### Your own words, and restarts
+
+```ts
+const conversation = talk(skill, {
+  needs: { send_email: ['to'] },
+  wording: ({ about, tool, input }) => (input === 'to' ? 'Who should get it?' : undefined),
+  waiting: saved, // from conversation.waiting
+})
+```
+
+- `wording` writes the questions, also in another language. `about` is `request`, `tool`, `input` or `instead`. Return `undefined` to keep Dhatu's own words.
+- `conversation.waiting` is the open question as plain data, or `null`. Save it as JSON between two web requests, and pass it back later.
+- `conversation.forget()` drops what waits, for example after a few minutes of silence.
+
+Try it with `node examples/talk.ts`.
+
+### Good to know
+
+- It holds one request at a time.
+- It takes an answer as the person gives it. Check that "Meera" is someone you know.
+- It understands answers in English, and yes, no and simple answers in Sanskrit. A yes or no in Hindi works too.
+- For steps that can't be undone, still ask the person to confirm the final call.
+- The C++ version doesn't have it yet.
 
 ## The roles
 
