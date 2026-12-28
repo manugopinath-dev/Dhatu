@@ -1,5 +1,7 @@
 # Dhatu
 
+[![npm](https://img.shields.io/npm/v/dhatu)](https://www.npmjs.com/package/dhatu) [![CI](https://github.com/manugopinath-dev/Dhatu/actions/workflows/ci.yml/badge.svg)](https://github.com/manugopinath-dev/Dhatu/actions/workflows/ci.yml)
+
 **A small intent engine for TypeScript, built on Sanskrit grammar.** The verb picks the tool. The other words fill its inputs. An LLM joins only when it's needed.
 
 **[See it work](https://www.manugopinath.in/dhatu)**, on a farm, in a hospital and in ten more places, by voice or text.
@@ -26,6 +28,8 @@
 ```sh
 npm install dhatu
 ```
+
+It is [on npm](https://www.npmjs.com/package/dhatu), and [what changed](CHANGELOG.md) is listed for each version.
 
 Give your tools a few examples, and some requests that no tool should take:
 
