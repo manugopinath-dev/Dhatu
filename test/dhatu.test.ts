@@ -178,3 +178,8 @@ test('a Sanskrit request in a new form reaches the tool', () => {
   const { action, tool, inputs } = decide(byRoots, 'मित्राय सन्देशं प्रेषयिष्यामि', epics)
   assert.deepEqual([action, tool, inputs], ['call', 'send_email', { to: 'mitra', what: 'sandeśa' }])
 })
+
+test('hears a no in front of a verb that it does not know', () => {
+  for (const no of ["Don't", 'Please do not', 'Never', "You shouldn't", 'No need to']) assert.equal(read(`${no} feed the cat`).isNegated, true, no)
+  for (const yes of ['Feed the cat', "Don't forget to feed the cat", 'No, feed the cat']) assert.equal(read(yes).isNegated, false, yes)
+})

@@ -436,9 +436,25 @@ class Brain {
   }
 
   // "Don't play a story": a word for "not" that comes before the verb. The same rules as in src/english.ts.
+  // A no at the start of a sentence whose verb we don't know, as in "don't feed the cat"
+  static bool opensWithNo(const Words &w) {
+    static const char *const BEFORE[] = {"please", "no", "ok", "okay", "hey", "and", "but", "you", "we", "let's"};
+    int i = 0;
+    for (bool isBefore = true; isBefore && i < w.count;) {
+      isBefore = false;
+      for (const char *b : BEFORE) isBefore = isBefore || w.is(i, b);
+      if (i + 2 < w.count && pair(w, i, "no", "need") && w.is(i + 2, "to")) return i + 3 < w.count && !isForget(w, i + 3);
+      if (isBefore) i++;
+    }
+    int next = i + 1;
+    if (i + 1 < w.count && (pair(w, i, "do", "not") || pair(w, i, "must", "not") || pair(w, i, "should", "not"))) next = i + 2;
+    else if (!(w.is(i, "don't") || w.is(i, "dont") || w.is(i, "not") || w.is(i, "never") || w.is(i, "shouldn't") || w.is(i, "avoid"))) return false;
+    return next < w.count && !isForget(w, next);
+  }
+  static bool isForget(const Words &w, int i) { return w.is(i, "forget") || w.is(i, "mind"); }
   static bool isNot(const Words &w) {
     int verb = verbIn(w);
-    if (verb == w.count) return false;
+    if (verb == w.count) return opensWithNo(w);
     for (int i = 0; i < verb; i++) {
       bool isShort = w.is(i, "don't") || w.is(i, "dont") || w.is(i, "never");
       bool isLong = i + 1 < verb && (pair(w, i, "do", "not") || pair(w, i, "must", "not") || pair(w, i, "should", "not"));

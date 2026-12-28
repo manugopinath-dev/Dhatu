@@ -2,6 +2,12 @@
 
 What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
 
+## 0.5.2
+
+### Fixed
+
+- "Don't feed the cat" was read as "feed the cat" when Dhatu didn't know the verb. A no at the start now counts with any verb.
+
 ## 0.5.1
 
 ### Added
