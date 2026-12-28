@@ -2,7 +2,19 @@
 
 What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
 
+## 0.5.1
+
+### Added
+
+- Ask and wait in C++: `cpp/dhatu_talk.h`, with an ESP32 example in `cpp/esp32_pump`. `cpp/browser.cpp` runs that example in a web page.
+
+### Fixed
+
+- `talk` asked "Do you mean "send email"?" after "don't send it" when it wasn't sure about the tool, so a "yes" could send it. Now it stops and doesn't ask.
+
 ## 0.5.0
+
+Not on npm. Use 0.5.1.
 
 ### Added
 

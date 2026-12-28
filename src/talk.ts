@@ -96,6 +96,8 @@ export function talk(skill: Skill, options: TalkOptions = {}): Talk {
     const tool = decision.tool === null ? null : toolOf(decision.tool)
     if (decision.action === 'call' && tool) return goOn(tool, decision.inputs, decision.reading)
     if (decision.action !== 'ask') return { ...decision, question: null }
+    // "Do you mean ...?" after "don't send it" would turn a yes into the opposite. Not doing it is always safe.
+    if (decision.reading.isNegated) return { ...decision, action: 'stop', question: null }
     // Without a guess, there is nothing to hold on to: the next sentence is a new request.
     if (!tool) return { ...decision, question: wording?.({ about: 'request', tool: null, input: null }) ?? 'Sorry, can you say that in another way?' }
     return wait(tool, decision.inputs, null, decision.reading)

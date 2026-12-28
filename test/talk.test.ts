@@ -64,6 +64,16 @@ test('drops the request when the person says no', () => {
   assert.equal(hear('send the invoice', 'Nora').inputs.to, 'Nora')
 })
 
+test('a no stays a no, also when it is not sure', () => {
+  for (const text of ["don't send anything about that maybe", 'never email the garden song', "please don't write songs"]) {
+    const decision = decide(skill, text)
+    assert.equal(decision.reading.isNegated, true, text)
+    const { action, isWaiting } = hear(text)
+    assert.deepEqual({ action, isWaiting }, { action: decision.action === 'none' ? 'none' : 'stop', isWaiting: false }, text)
+  }
+  assert.ok(["don't send anything about that maybe", 'never email the garden song', "please don't write songs"].some((text) => decide(skill, text).action === 'ask'))
+})
+
 test('asks before it leaves one request for another', () => {
   const doubt = hear('send the invoice', 'play some jazz')
   assert.equal(doubt.question, 'Shall I leave that, and play music now?')
