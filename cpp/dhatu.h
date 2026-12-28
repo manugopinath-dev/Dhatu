@@ -446,6 +446,7 @@ class Brain {
       if (i + 2 < w.count && pair(w, i, "no", "need") && w.is(i + 2, "to")) return i + 3 < w.count && !isForget(w, i + 3);
       if (isBefore) i++;
     }
+    if (i >= w.count) return false;
     int next = i + 1;
     if (i + 1 < w.count && (pair(w, i, "do", "not") || pair(w, i, "must", "not") || pair(w, i, "should", "not"))) next = i + 2;
     else if (!(w.is(i, "don't") || w.is(i, "dont") || w.is(i, "not") || w.is(i, "never") || w.is(i, "shouldn't") || w.is(i, "avoid"))) return false;

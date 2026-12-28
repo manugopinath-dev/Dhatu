@@ -150,7 +150,7 @@ test('C++ hears a no in front of a verb that nobody taught it, like TypeScript',
   const examples: Examples = { tools: { feed: ['feed the cat', 'give the cat some food', 'the cat is hungry', 'dinner for the cat'], tea: ['brew a cup of chai', 'I want tea', 'kettle on', 'some tea'] }, other: ['how are you', 'nice weather', 'who won', 'is it raining'] }
   const starts = ['', "don't ", 'dont ', 'do not ', 'never ', "please don't ", 'please do not ', 'you must not ', "you shouldn't ", 'you should not ', "let's not ", 'no need to ', 'avoid ', 'no, never ', 'ok ', "don't forget to ", 'never forget to ', 'do not forget to ', 'no ', 'please ']
   const skill = learn(Object.keys(examples.tools).map((name) => ({ name })), examples)
-  const sentences = starts.flatMap((start) => ['feed the cat', 'brew some tea', 'zorp'].map((text) => start + text))
+  const sentences = starts.flatMap((start) => ['feed the cat', 'brew some tea', 'zorp', ''].map((text) => (start + text).trim())).filter(Boolean)
   const input = ['b\t2\t', ...Object.values(examples.tools).flatMap((texts, i) => texts.map((text) => `e\t${i}\t${text}`)), ...examples.other!.map((text) => `e\t-1\t${text}`), 'l\t0\t', ...sentences.map((text) => `d\t0\t${text}`)]
   const answers = execFileSync(program, { input: input.join('\n'), encoding: 'utf8' }).trim().split('\n').slice(1)
   for (const [i, text] of sentences.entries()) {
