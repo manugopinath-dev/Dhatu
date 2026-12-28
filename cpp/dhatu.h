@@ -275,6 +275,19 @@ class Brain {
     return {isNegated ? STOP : CALL, tool, lead, isNegated};
   }
 
+  // Where the verb stands, or `count` if there is none that we know
+  static int verbIn(const Words &w) {
+    int verb = 0;
+    for (; verb < w.count; verb++) {
+      // "The order" is a thing and "order it" is an action.
+      if (verb && isDeterminer(w, verb - 1)) continue;
+      // The first word of these is no verb here.
+      if (pair(w, verb, "do", "not") || pair(w, verb, "make", "sure") || pair(w, verb, "go", "ahead")) continue;
+      if (Roots::find(w, verb) || isSplit(w, verb)) break;
+    }
+    return verb;
+  }
+
   size_t memoryUsed() const { return used - start + slots * rowBytes() + samples * (sizeof(Sample) + 6 + sizeof(Result)); }
 
  private:
@@ -424,14 +437,7 @@ class Brain {
 
   // "Don't play a story": a word for "not" that comes before the verb. The same rules as in src/english.ts.
   static bool isNot(const Words &w) {
-    int verb = 0;
-    for (; verb < w.count; verb++) {
-      // "The order" is a thing and "order it" is an action.
-      if (verb && isDeterminer(w, verb - 1)) continue;
-      // The first word of these is no verb here.
-      if (pair(w, verb, "do", "not") || pair(w, verb, "make", "sure") || pair(w, verb, "go", "ahead")) continue;
-      if (Roots::find(w, verb) || isSplit(w, verb)) break;
-    }
+    int verb = verbIn(w);
     if (verb == w.count) return false;
     for (int i = 0; i < verb; i++) {
       bool isShort = w.is(i, "don't") || w.is(i, "dont") || w.is(i, "never");

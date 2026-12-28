@@ -67,7 +67,7 @@ For steps that can't be undone, such as payments, ask the person to confirm even
 
 ## Ask and wait
 
-*New in 0.5.0.* `decide` reads one sentence and forgets it. `talk` holds a conversation: when something is unclear, it asks a question, waits, and then goes on with the first request.
+*New in 0.5.1.* `decide` reads one sentence and forgets it. `talk` holds a conversation: when something is unclear, it asks a question, waits, and then goes on with the first request.
 
 ```
 You    send the invoice
@@ -156,7 +156,8 @@ Try it with `node examples/talk.ts`.
 - It takes an answer as the person gives it. Check that "Meera" is someone you know.
 - It understands answers in English, and yes, no and simple answers in Sanskrit. A yes or no in Hindi works too.
 - For steps that can't be undone, still ask the person to confirm the final call.
-- The C++ version doesn't have it yet.
+- When it isn't sure what you said no to, it stops and doesn't ask. A question there could turn a yes into the opposite.
+- [The C++ has it too](#ask-and-wait-in-c), for numbers, choices and names.
 
 ## The roles
 
@@ -271,6 +272,47 @@ dhatu::Decision d = brain.decide("play my songs"); // d.action, d.tool, d.lead, 
 
 `d.action` is `CALL`, `NONE`, `STOP` or `ASK`, with the same meaning as above. Give each tool ten or more different sentences, and add some that no tool should take. With few examples, it asks more often.
 
+### Ask and wait in C++
+
+`cpp/dhatu_talk.h` lets a board ask back. `cpp/esp32_pump` is a complete example, a water pump with two fields:
+
+```
+> start the pump
+Which field, north or south?
+> north
+For how many minutes?
+> ninety
+The tank has water for 20 minutes. How long shall I run?
+> ten
+Watering the north field for 10 minutes.
+```
+
+Say what each tool can't work without. Dhatu then finds it in the request or asks for it:
+
+```cpp
+#include "dhatu_talk.h"
+
+const char *const NAMES[] = {"start the pump", "stop the pump"};
+dhatu::Talk talk(brain, NAMES);
+talk.needChoice(0, "Which field, north or south?", "north|south");
+talk.needNumber(0, "For how many minutes?");
+
+dhatu::Turn turn = talk.say("water the south field"); // ASK, "For how many minutes?"
+turn = talk.say("ten");                               // CALL
+talk.value(0); // 1, the second choice
+talk.value(1); // 10
+```
+
+- `needText` takes the whole answer, for a name. Read it with `text(i)`.
+- To ask in the middle of the work, call `talk.ask(i, "...")` with the number of the need.
+- `forget()` drops what waits, for example after a minute of silence.
+- It uses about 1 kB, and no heap. Numbers can be digits or English words.
+- It has no roles, so it can't tell "from the north to the south" apart. It asks when it finds two choices.
+
+To try it, follow the steps above with `cpp/esp32_pump`, and copy `dhatu_talk.h` too. `cpp/browser.cpp` runs the same sketch in a web page, without a board.
+
+### Memory
+
 Memory that it needs, for short sentences and as many without a tool as for each tool:
 
 | | 8 examples each | 16 examples each |
@@ -282,7 +324,7 @@ Memory that it needs, for short sentences and as many without a tool as for each
 
 A plain ESP32 has about 100 kB free in one piece. For more, take a board with PSRAM, such as an ESP32-S3 N16R8, and switch PSRAM on under **Tools**. The example then uses it.
 
-The C++ reads text only. For speech, add something that turns it into text. It leaves out Sanskrit, roles, time and packed skills. The example compiles for the ESP32 and the ESP32-S3, and was run on a simulated ESP32. It hasn't been tried on a real board yet, so [tell us how it goes](https://github.com/manugopinath-dev/Dhatu/issues).
+The C++ reads text only. For speech, add something that turns it into text. It leaves out Sanskrit, roles, time and packed skills. The examples compile for the ESP32 and were run on a simulated one. They haven't been tried on a real board yet, so [tell us how it goes](https://github.com/manugopinath-dev/Dhatu/issues).
 
 Verbs, words and numbers come from `src` with every `npm run build`, and after every merge. The tests compare both versions, so a change to how Dhatu decides can't pass until the C++ does the same.
 
