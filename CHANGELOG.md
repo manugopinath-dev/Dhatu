@@ -2,7 +2,9 @@
 
 What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 0.4.0
+
+The first version on npm: `npm install dhatu`.
 
 ### Added
 

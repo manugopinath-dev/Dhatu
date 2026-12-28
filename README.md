@@ -24,10 +24,8 @@
 ## Start
 
 ```sh
-npm install github:manugopinath-dev/Dhatu
+npm install dhatu
 ```
-
-It is on its way to npm too. Until then, this installs it from here.
 
 Give your tools a few examples, and some requests that no tool should take:
 
