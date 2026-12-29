@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/manugopinath-dev/Dhatu/main/assets/logo.png" width="160" height="160" alt="The Dhatu logo: a saffron bow in the shape of a D, with an arrow">
+</p>
+
 # Dhatu
 
 [![npm](https://img.shields.io/npm/v/dhatu)](https://www.npmjs.com/package/dhatu) [![CI](https://github.com/manugopinath-dev/Dhatu/actions/workflows/ci.yml/badge.svg)](https://github.com/manugopinath-dev/Dhatu/actions/workflows/ci.yml)

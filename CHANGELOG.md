@@ -2,6 +2,12 @@
 
 What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
 
+## 0.5.3
+
+### Added
+
+- Dhatu has a logo: a bow in the shape of a D, with its arrow on the way to the target. It is in `assets/`. The code is the same as in 0.5.2.
+
 ## 0.5.2
 
 ### Fixed
