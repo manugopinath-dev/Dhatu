@@ -10,6 +10,7 @@ mod parts;
 mod question;
 mod spelling;
 mod subject;
+pub mod updates;
 
 pub use calculate::{clock, Calculations, Date, Line, Place, When, Worked};
 pub use companion::{Ask, Companion, OpenBook, Reply};

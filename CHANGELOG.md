@@ -15,6 +15,7 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
   - For astronomy: true places of five planets with their backward motion, Rahu and Ketu, length of the day in a city, of the year and of the month, and the size of the Earth.
 - It reads a time and 79 Indian cities, as in "birth chart for 15 August 1947, 5:30 am in Chennai".
 - "Sunsign", "moonsign" and "birthstar" work as one word too. "What is my sunsign" without a date asks for the date of birth.
+- "Check for updates" in the companion gets new and changed books without a new app. Each list of books is signed, and the app refuses anything else.
 
 ### Fixed
 
