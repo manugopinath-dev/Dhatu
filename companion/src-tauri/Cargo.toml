@@ -14,7 +14,6 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 companion-core = { path = "../core" }
-dhatu = { path = "../../rust" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }
 

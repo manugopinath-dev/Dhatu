@@ -17,7 +17,7 @@ export type Verse = {
 export type Reply =
   | { kind: 'verses'; verses: Verse[] }
   | { kind: 'meaning'; meanings: { word: string; meaning: string }[] }
-  | { kind: 'command'; decision: { action: 'call' | 'stop'; tool: string; inputs: Record<string, string> } }
+  | { kind: 'command'; decision: { action: 'call' | 'stop'; tool: string; inputs: Record<string, string> }; does: string; uses: 'camera' | 'microphone' | 'movement' | null }
   | { kind: 'nothing' }
   | { kind: 'noLibrary' }
 

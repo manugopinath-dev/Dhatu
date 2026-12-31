@@ -22,12 +22,12 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
     case 'meaning':
       return <>{reply.meanings.map(({ word, meaning }) => <Meaning key={word + meaning} word={word} meaning={meaning} />)}</>
     case 'command': {
-      const { action, tool, inputs } = reply.decision
+      const { action, inputs } = reply.decision
       return (
         <section className="card">
-          <p>{action === 'stop' ? 'Understood, I will leave that.' : `Understood: ${tool.replaceAll('_', ' ')}`}</p>
+          <p>{action === 'stop' ? 'Understood, I will leave that.' : `Understood. ${reply.does}.`}</p>
           {action === 'call' && <p className="small">{Object.entries(inputs).map(([name, value]) => `${name}: ${value}`).join(', ')}</p>}
-          <p className="small">No board is connected yet, so nothing was switched.</p>
+          <p className="small">No board is connected yet, so nothing happened.{action === 'call' && reply.uses && ` Your board will use its ${reply.uses} only after you allow it.`}</p>
         </section>
       )
     }

@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "part": "camera",
+  "title": "Camera (OV2640 or OV5640)",
+  "driver": "ov-camera",
+  "needsPsram": true,
+  "guide": "Use a board that has a camera connector and PSRAM.",
+  "tools": [
+    {
+      "name": "take_picture",
+      "does": "Takes one picture",
+      "uses": "camera",
+      "inputs": {},
+      "examples": [
+        "take a picture",
+        "take a photo",
+        "snap a photo of the garden",
+        "capture an image",
+        "click a picture of the room",
+        "show me what the camera sees",
+        "let me see the front door",
+        "get a photo now",
+        "what does the camera see",
+        "shoot a picture"
+      ]
+    }
+  ]
+}

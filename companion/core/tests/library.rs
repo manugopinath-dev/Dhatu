@@ -1,5 +1,5 @@
 //! A tiny library with the same layout as the real one.
-use companion_core::{Companion, Library, LibraryError, Reply};
+use companion_core::{Companion, Library, Parts, LibraryError, Reply};
 use rusqlite::Connection;
 
 const TINY: &str = "
@@ -34,8 +34,7 @@ fn companion(name: &str, changes: &[&str]) -> Result<Companion, LibraryError> {
         let _ = std::fs::remove_file(&path);
         added?;
     }
-    let skill = dhatu::unpack_skill(include_str!("../../../examples/devices.skill.txt").trim_end()).unwrap();
-    Ok(Companion::new(library, Some(skill)))
+    Ok(Companion::new(library, Some(Parts::starter())))
 }
 
 fn verses(companion: &mut Companion, text: &str) -> Vec<i64> {
@@ -79,9 +78,9 @@ fn knows_words_and_commands() {
     let mut companion = companion("words", &[""]).unwrap();
     let Reply::Meaning { meanings } = companion.say("what does krodha mean").unwrap() else { panic!() };
     assert_eq!(meanings[0].meaning, "anger");
-    let Reply::Command { decision } = companion.say("turn on the kitchen light").unwrap() else { panic!() };
-    assert_eq!(decision.tool.as_deref(), Some("lights_on"));
-    let Reply::Command { decision } = companion.say("don't turn on the kitchen light").unwrap() else { panic!() };
+    let Reply::Command { decision, .. } = companion.say("turn on the kitchen light").unwrap() else { panic!() };
+    assert_eq!(decision.tool.as_deref(), Some("switch_on"));
+    let Reply::Command { decision, .. } = companion.say("don't turn on the kitchen light").unwrap() else { panic!() };
     assert_eq!(decision.action, dhatu::Action::Stop);
 }
 

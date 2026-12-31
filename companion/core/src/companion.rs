@@ -1,7 +1,8 @@
-use dhatu::{decide, Action, Decision, Skill};
+use dhatu::{decide, Action, Decision};
 use serde::Serialize;
 
 use crate::library::{Library, LibraryError, Meaning, Verse};
+use crate::parts::{Parts, Uses};
 use crate::question::{understand, Question};
 
 const VERSES: usize = 3;
@@ -14,7 +15,7 @@ pub enum Reply {
     Verses { verses: Vec<Verse> },
     Meaning { meanings: Vec<Meaning> },
     /// Something for the board to do.
-    Command { decision: Decision },
+    Command { decision: Decision, does: String, uses: Option<Uses> },
     /// The library has nothing on it.
     Nothing,
     /// It is a question for the library, and there is none on this phone yet.
@@ -25,22 +26,26 @@ pub enum Reply {
 pub struct Companion {
     pub library: Library,
     /// What the board can do.
-    pub skill: Option<Skill>,
+    pub parts: Option<Parts>,
     /// The verse that "the next one" starts from.
     last: Option<Verse>,
 }
 
 impl Companion {
-    pub fn new(library: Library, skill: Option<Skill>) -> Self {
-        Self { library, skill, last: None }
+    pub fn new(library: Library, parts: Option<Parts>) -> Self {
+        Self { library, parts, last: None }
     }
 
     pub fn say(&mut self, text: &str) -> Result<Reply, LibraryError> {
         let (question, is_for_library) = understand(text);
         if !is_for_library {
             // Only a sure command counts. The board should never act on a guess.
-            if let Some(decision) = self.skill.as_ref().map(|skill| decide(skill, text)).filter(|decision| matches!(decision.action, Action::Call | Action::Stop)) {
-                return Ok(Reply::Command { decision });
+            if let Some(parts) = &self.parts {
+                let decision = decide(&parts.skill, text);
+                let tool = decision.tool.as_deref().and_then(|name| parts.tool(name));
+                if let (Action::Call | Action::Stop, Some(tool)) = (decision.action, tool) {
+                    return Ok(Reply::Command { does: tool.does.clone(), uses: tool.uses, decision });
+                }
             }
         }
         let library = &self.library;

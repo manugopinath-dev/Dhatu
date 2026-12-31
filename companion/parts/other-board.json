@@ -1,0 +1,34 @@
+{
+  "v": 1,
+  "part": "other-board",
+  "title": "Another board (ESP-NOW)",
+  "driver": "esp-now",
+  "needsPsram": false,
+  "guide": "Pair the two boards in the app first, so that they share a key.",
+  "tools": [
+    {
+      "name": "send_to_board",
+      "does": "Passes a message to another board",
+      "uses": null,
+      "inputs": {
+        "message": "karma",
+        "board": [
+          "sampradana",
+          "adhikarana"
+        ]
+      },
+      "examples": [
+        "send hello to the other board",
+        "tell the other board to start",
+        "message the garden board",
+        "pass this to the second board",
+        "send a signal to the kitchen board",
+        "ask the other esp32 for its status",
+        "forward it to the pump board",
+        "send the reading to the second esp32",
+        "notify the other board",
+        "ping the garden board"
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ use std::io::{Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
-use companion_core::{Companion, Library, LibraryError, Reply};
+use companion_core::{Companion, Library, LibraryError, Parts, Reply};
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
@@ -138,8 +138,7 @@ fn open_all(app: &AppHandle) -> Answer<Library> {
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            let skill = dhatu::unpack_skill(include_str!("../../../examples/devices.skill.txt").trim_end())?;
-            app.manage(Talk(Mutex::new(Companion::new(open_all(app.handle())?, Some(skill)))));
+            app.manage(Talk(Mutex::new(Companion::new(open_all(app.handle())?, Some(Parts::starter())))));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![shelf, say, add_piece, finish_book, remove_book])

@@ -53,6 +53,7 @@ name = "companion-core"
 version = "0.1.0"
 dependencies = [
  "dhatu",
+ "indexmap",
  "regex",
  "rusqlite",
  "serde",

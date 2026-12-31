@@ -327,9 +327,11 @@ name = "companion-core"
 version = "0.1.0"
 dependencies = [
  "dhatu",
+ "indexmap",
  "regex",
  "rusqlite",
  "serde",
+ "serde_json",
  "unicode-normalization",
 ]
 
@@ -522,7 +524,6 @@ name = "dhatu-companion"
 version = "0.1.0"
 dependencies = [
  "companion-core",
- "dhatu",
  "serde",
  "tauri",
  "tauri-build",

@@ -5,9 +5,11 @@
 
 mod companion;
 mod library;
+mod parts;
 mod question;
 mod spelling;
 
 pub use companion::{Companion, Reply};
 pub use library::{Library, LibraryError, Meaning, Verse, Volume};
+pub use parts::{Part, PartTool, Parts, Uses};
 pub use question::{understand, Book, Question};
