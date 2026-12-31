@@ -111,14 +111,34 @@ impl Library {
         Ok(found)
     }
 
-    /// The verses that fit a topic best, first the best one.
-    pub fn about(&self, book: Option<Book>, topic: &[String], limit: usize) -> Result<Vec<Verse>> {
-        let (volumes, topic) = if book.is_none() { self.named(topic)? } else { (self.volumes.iter().collect(), topic.to_vec()) };
+    /// A verse by the name of its chapter in the file.
+    pub fn cited(&self, file: &str, chapter: &str, n: i64) -> Result<Option<Verse>> {
+        let Some(volume) = self.volumes.iter().find(|volume| volume.file == file) else { return Ok(None) };
+        let id = volume.db.query_row("SELECT v.id FROM verse v JOIN chapter c ON c.id = v.chapter_id WHERE c.name = ? AND v.n = ? LIMIT 1", (chapter, n), |row| row.get(0));
+        id.optional()?.map(|id| volume.by_id(id)).transpose()
+    }
+
+    /// The verses that fit a topic best, first the best one. `only` says which files to look in, unless the topic names a book.
+    pub fn about(&self, book: Option<Book>, only: Option<&dyn Fn(&str) -> bool>, topic: &[String], limit: usize) -> Result<Vec<Verse>> {
+        let (mut volumes, topic) = if book.is_none() { self.named(topic)? } else { (self.volumes.iter().collect(), topic.to_vec()) };
+        if let Some(only) = only.filter(|_| volumes.len() == self.volumes.len()) {
+            volumes.retain(|volume| only(&volume.file));
+        }
         let mut best: Vec<(usize, &Volume, i64, f64)> = Vec::new();
         for volume in volumes {
+            best.extend(volume.about(book, &topic, limit)?.into_iter().map(|(id, points)| (0, volume, id, points)));
+        }
+        if book.is_none() {
             // A translated book gets far more points than one that isn't yet, so every book has its turn: first the best verse of each.
-            let turn = |place| if book.is_none() { place } else { 0 };
-            best.extend(volume.about(book, &topic, limit)?.into_iter().enumerate().map(|(place, (id, points))| (turn(place), volume, id, points)));
+            // "Rāmāyaṇa, Bā" and "Rāmāyaṇa, Ay" are one book.
+            best.sort_by(|a, b| b.3.total_cmp(&a.3));
+            let mut turns: HashMap<String, usize> = HashMap::new();
+            for (turn, volume, ..) in &mut best {
+                let title = volume.title()?;
+                let next = turns.entry(title.split(',').next().unwrap_or_default().to_string()).or_default();
+                *turn = *next;
+                *next += 1;
+            }
         }
         best.sort_by(|a, b| a.0.cmp(&b.0).then(b.3.total_cmp(&a.3)));
         // The Gita is a file of its own and a part of the Mahabharata.
@@ -137,7 +157,7 @@ impl Library {
     }
 
     /// The files whose title is in the topic, as in "yoga sutra mind", and the rest of the topic. Without a title, it is every file.
-    fn named(&self, topic: &[String]) -> Result<(Vec<&Volume>, Vec<String>)> {
+    pub(crate) fn named(&self, topic: &[String]) -> Result<(Vec<&Volume>, Vec<String>)> {
         let titles = self.volumes.iter().map(|volume| Ok((volume, keys(&volume.title()?)))).collect::<Result<Vec<_>>>()?;
         for size in (1..=topic.len().min(3)).rev() {
             for (at, typed) in topic.windows(size).enumerate() {

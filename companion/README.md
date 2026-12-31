@@ -17,6 +17,18 @@ Each book is a `.dhatu` file: an SQLite database with the verses, their translat
 
 Add and remove books with the "Library" button, which also shows who made the texts. Files that you put in `companion/library` before you build are in the app from the start.
 
+## Subjects and calculations
+
+`subjects.json` says which books belong to a subject, what people call it, and what the app has to tell with every answer. "Do you know astrology?" opens those books.
+
+Each file in `calculations` holds what one book can work out, as a list of steps. A new book needs its own file, written by someone who has read its verses; the app doesn't turn verses into formulas by itself. Add the file to `Calculations::starter` in `core/src/calculate.rs`.
+
+- A number that the book spells in words stays in those words: `["rada", "32"], ["arṇava", "4"]`. The last digits come first, as in Sanskrit.
+- Other steps are whole numbers with `+ - * / %`, `sine`, `arc`, `abs` and `sqrt`. There is no code, and anything else is refused.
+- Every step names its verse. The app calculates only when the book is on the phone.
+
+The first two chapters of the Suryasiddhanta are in the library. Over 3,000 days its tithi was the same as a modern calculation on 9 days of 10, and never more than one away.
+
 ## Parts for a board
 
 Each file in `parts` describes one part and its tools: a camera, a speaker, a microphone, a strip of 16 LEDs, another board, and a light or relay. Dhatu learns their example sentences when the app starts. `parts/other.json` has sentences that no part should act on.

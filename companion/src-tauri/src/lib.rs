@@ -5,7 +5,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-use companion_core::{Companion, Library, LibraryError, Parts, Reply};
+use companion_core::{Companion, Date, Library, LibraryError, Parts, Reply};
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
@@ -29,6 +29,13 @@ struct Book {
 struct Shelf {
     books: Vec<Book>,
     credits: Vec<(String, String)>,
+}
+
+/// The answer, and what the conversation is about now.
+#[derive(Serialize)]
+struct Said {
+    reply: Reply,
+    subject: Option<String>,
 }
 
 type Answer<T> = Result<T, String>;
@@ -67,8 +74,11 @@ fn shelf(talk: State<Talk>) -> Answer<Shelf> {
 }
 
 #[tauri::command(async)]
-fn say(talk: State<Talk>, text: String) -> Answer<Reply> {
-    talk.lock().say(&text).map_err(|error| error.to_string())
+fn say(talk: State<Talk>, text: String, today: String) -> Answer<Said> {
+    let mut companion = talk.lock();
+    companion.today = Date::read(&today);
+    let reply = companion.say(&text).map_err(|error| error.to_string())?;
+    Ok(Said { reply, subject: companion.subject().map(String::from) })
 }
 
 /// Takes the next piece of a file.

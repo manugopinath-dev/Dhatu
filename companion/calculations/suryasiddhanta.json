@@ -1,0 +1,1207 @@
+{
+ "v": 1,
+ "book": "suryasiddhanta.dhatu",
+ "title": "Sūryasiddhānta",
+ "sines": [
+  0,
+  225,
+  449,
+  671,
+  890,
+  1105,
+  1315,
+  1520,
+  1719,
+  1910,
+  2093,
+  2267,
+  2431,
+  2585,
+  2728,
+  2859,
+  2978,
+  3084,
+  3177,
+  3256,
+  3321,
+  3372,
+  3409,
+  3431,
+  3438
+ ],
+ "names": {
+  "weekdays": [
+   "Sunday",
+   "Monday",
+   "Tuesday",
+   "Wednesday",
+   "Thursday",
+   "Friday",
+   "Saturday"
+  ],
+  "signs": [
+   "Mesha (Aries)",
+   "Vrishabha (Taurus)",
+   "Mithuna (Gemini)",
+   "Karka (Cancer)",
+   "Simha (Leo)",
+   "Kanya (Virgo)",
+   "Tula (Libra)",
+   "Vrishchika (Scorpio)",
+   "Dhanus (Sagittarius)",
+   "Makara (Capricorn)",
+   "Kumbha (Aquarius)",
+   "Mina (Pisces)"
+  ],
+  "nakshatras": [
+   "Ashvini",
+   "Bharani",
+   "Krittika",
+   "Rohini",
+   "Mrigashira",
+   "Ardra",
+   "Punarvasu",
+   "Pushya",
+   "Ashlesha",
+   "Magha",
+   "Purva Phalguni",
+   "Uttara Phalguni",
+   "Hasta",
+   "Chitra",
+   "Svati",
+   "Vishakha",
+   "Anuradha",
+   "Jyeshtha",
+   "Mula",
+   "Purva Ashadha",
+   "Uttara Ashadha",
+   "Shravana",
+   "Dhanishta",
+   "Shatabhisha",
+   "Purva Bhadrapada",
+   "Uttara Bhadrapada",
+   "Revati"
+  ],
+  "yogas": [
+   "Vishkambha",
+   "Priti",
+   "Ayushman",
+   "Saubhagya",
+   "Shobhana",
+   "Atiganda",
+   "Sukarman",
+   "Dhriti",
+   "Shula",
+   "Ganda",
+   "Vriddhi",
+   "Dhruva",
+   "Vyaghata",
+   "Harshana",
+   "Vajra",
+   "Siddhi",
+   "Vyatipata",
+   "Variyan",
+   "Parigha",
+   "Shiva",
+   "Siddha",
+   "Sadhya",
+   "Shubha",
+   "Shukla",
+   "Brahman",
+   "Indra",
+   "Vaidhriti"
+  ],
+  "tithis": [
+   "Shukla Pratipad",
+   "Shukla Dvitiya",
+   "Shukla Tritiya",
+   "Shukla Chaturthi",
+   "Shukla Panchami",
+   "Shukla Shashthi",
+   "Shukla Saptami",
+   "Shukla Ashtami",
+   "Shukla Navami",
+   "Shukla Dashami",
+   "Shukla Ekadashi",
+   "Shukla Dvadashi",
+   "Shukla Trayodashi",
+   "Shukla Chaturdashi",
+   "Purnima, the full moon",
+   "Krishna Pratipad",
+   "Krishna Dvitiya",
+   "Krishna Tritiya",
+   "Krishna Chaturthi",
+   "Krishna Panchami",
+   "Krishna Shashthi",
+   "Krishna Saptami",
+   "Krishna Ashtami",
+   "Krishna Navami",
+   "Krishna Dashami",
+   "Krishna Ekadashi",
+   "Krishna Dvadashi",
+   "Krishna Trayodashi",
+   "Krishna Chaturdashi",
+   "Amavasya, the new moon"
+  ]
+ },
+ "shared": {
+  "count": [
+   {
+    "name": "krita_end",
+    "says": "Solar years from creation to the end of the Krita age",
+    "words": [
+     [
+      "kha-catuṣka",
+      "0000"
+     ],
+     [
+      "yama",
+      "2"
+     ],
+     [
+      "adri",
+      "7"
+     ],
+     [
+      "agni",
+      "3"
+     ],
+     [
+      "śara",
+      "5"
+     ],
+     [
+      "randhra",
+      "9"
+     ],
+     [
+      "niśākara",
+      "1"
+     ]
+    ],
+    "verse": [
+     "SūrSiddh, 1",
+     47
+    ]
+   },
+   {
+    "name": "yuga",
+    "says": "Solar years in one great age",
+    "words": [
+     [
+      "kha-catuṣka",
+      "0000"
+     ],
+     [
+      "rada",
+      "32"
+     ],
+     [
+      "arṇava",
+      "4"
+     ]
+    ],
+    "verse": [
+     "SūrSiddh, 1",
+     29
+    ]
+   },
+   {
+    "name": "kali_start",
+    "says": "The Treta and Dvapara ages follow: 3 and 2 tenths of a great age",
+    "do": "krita_end + yuga / 10 * (3 + 2)",
+    "verse": [
+     "SūrSiddh, 1",
+     17
+    ]
+   },
+   {
+    "name": "civil",
+    "says": "Days in one great age",
+    "words": [
+     [
+      "vasu",
+      "8"
+     ],
+     [
+      "dvi",
+      "2"
+     ],
+     [
+      "aṣṭa",
+      "8"
+     ],
+     [
+      "adri",
+      "7"
+     ],
+     [
+      "rūpa",
+      "1"
+     ],
+     [
+      "aṅka",
+      "9"
+     ],
+     [
+      "sapta",
+      "7"
+     ],
+     [
+      "adri",
+      "7"
+     ],
+     [
+      "tithi",
+      "15"
+     ]
+    ],
+    "verse": [
+     "SūrSiddh, 1",
+     37
+    ]
+   },
+   {
+    "name": "before_kali",
+    "says": "Days from creation to the start of the Kali age",
+    "do": "kali_start * civil / yuga",
+    "verse": [
+     "SūrSiddh, 1",
+     53
+    ]
+   },
+   {
+    "name": "days",
+    "says": "Days from creation to the midnight that begins {date}. A modern calendar gives the {kali_days} days since the Kali age began",
+    "do": "before_kali + kali_days",
+    "verse": [
+     "SūrSiddh, 1",
+     50
+    ]
+   }
+  ],
+  "nadis": [
+   {
+    "name": "nadis",
+    "says": "In nadis, 60 to a day, up to 6 in the morning: 15 nadis after midnight",
+    "do": "days * 60 + 15",
+    "verse": [
+     "SūrSiddh, 1",
+     12
+    ]
+   }
+  ],
+  "sun": [
+   {
+    "name": "mean_sun",
+    "says": "Average place of the Sun: turns times days, divided by the days of the age, without the whole circles",
+    "do": "nadis * yuga * 21600 / (civil * 60) % 21600",
+    "verse": [
+     "SūrSiddh, 1",
+     53
+    ],
+    "as": "angle"
+   },
+   {
+    "name": "sun_slow_turns",
+    "says": "Turns of the Sun's slowest point in a kalpa, a thousand great ages",
+    "words": [
+     [
+      "sapta",
+      "7"
+     ],
+     [
+      "aṣṭa",
+      "8"
+     ],
+     [
+      "vahni",
+      "3"
+     ]
+    ],
+    "verse": [
+     "SūrSiddh, 1",
+     41
+    ]
+   },
+   {
+    "name": "sun_slow",
+    "says": "Average place of that point: turns times days, divided by the days of the age, without the whole circles",
+    "do": "nadis * sun_slow_turns * 21600 / (civil * 60 * 1000) % 21600",
+    "verse": [
+     "SūrSiddh, 1",
+     53
+    ],
+    "as": "angle"
+   },
+   {
+    "name": "sun_distance",
+    "says": "From the Sun to its slowest point",
+    "do": "(sun_slow - mean_sun) % 21600",
+    "verse": [
+     "SūrSiddh, 2",
+     29
+    ],
+    "as": "angle"
+   },
+   {
+    "name": "sun_sine",
+    "says": "Its sine, from the book's table of 24 sines",
+    "do": "sine(sun_distance)",
+    "verse": [
+     "SūrSiddh, 2",
+     31
+    ]
+   },
+   {
+    "name": "sun_circle",
+    "says": "Size of the small circle, in minutes: 14 degrees, less up to 20 minutes",
+    "do": "14 * 60 - 20 * abs(sun_sine) / 3438",
+    "verse": [
+     "SūrSiddh, 2",
+     38
+    ]
+   },
+   {
+    "name": "sun_correction",
+    "says": "The correction, in minutes",
+    "do": "arc(sun_sine * sun_circle / 21600)",
+    "verse": [
+     "SūrSiddh, 2",
+     39
+    ]
+   },
+   {
+    "name": "sun",
+    "says": "True place of the Sun",
+    "do": "(mean_sun + sun_correction) % 21600",
+    "verse": [
+     "SūrSiddh, 2",
+     45
+    ],
+    "as": "angle"
+   }
+  ],
+  "moon": [
+   {
+    "name": "moon_turns",
+    "says": "Turns of the Moon in one great age",
+    "words": [
+     [
+      "rasa",
+      "6"
+     ],
+     [
+      "agni",
+      "3"
+     ],
+     [
+      "tri",
+      "3"
+     ],
+     [
+      "tri",
+      "3"
+     ],
+     [
+      "iṣu",
+      "5"
+     ],
+     [
+      "sapta",
+      "7"
+     ],
+     [
+      "bhūdhara",
+      "7"
+     ],
+     [
+      "mārgaṇa",
+      "5"
+     ]
+    ],
+    "verse": [
+     "SūrSiddh, 1",
+     30
+    ]
+   },
+   {
+    "name": "mean_moon",
+    "says": "Average place of the Moon: turns times days, divided by the days of the age, without the whole circles",
+    "do": "nadis * moon_turns * 21600 / (civil * 60) % 21600",
+    "verse": [
+     "SūrSiddh, 1",
+     53
+    ],
+    "as": "angle"
+   },
+   {
+    "name": "moon_slow_turns",
+    "says": "Turns of the Moon's slowest point in one great age",
+    "words": [
+     [
+      "agni",
+      "3"
+     ],
+     [
+      "śūnya",
+      "0"
+     ],
+     [
+      "aśvi",
+      "2"
+     ],
+     [
+      "vasu",
+      "8"
+     ],
+     [
+      "sarpa",
+      "8"
+     ],
+     [
+      "arṇava",
+      "4"
+     ]
+    ],
+    "verse": [
+     "SūrSiddh, 1",
+     33
+    ]
+   },
+   {
+    "name": "moon_slow",
+    "says": "Average place of that point: turns times days, divided by the days of the age, without the whole circles",
+    "do": "nadis * moon_slow_turns * 21600 / (civil * 60) % 21600",
+    "verse": [
+     "SūrSiddh, 1",
+     53
+    ],
+    "as": "angle"
+   },
+   {
+    "name": "moon_distance",
+    "says": "From the Moon to its slowest point",
+    "do": "(moon_slow - mean_moon) % 21600",
+    "verse": [
+     "SūrSiddh, 2",
+     29
+    ],
+    "as": "angle"
+   },
+   {
+    "name": "moon_sine",
+    "says": "Its sine, from the book's table of 24 sines",
+    "do": "sine(moon_distance)",
+    "verse": [
+     "SūrSiddh, 2",
+     31
+    ]
+   },
+   {
+    "name": "moon_circle",
+    "says": "Size of the small circle, in minutes: 32 degrees, less up to 20 minutes",
+    "do": "32 * 60 - 20 * abs(moon_sine) / 3438",
+    "verse": [
+     "SūrSiddh, 2",
+     38
+    ]
+   },
+   {
+    "name": "moon_correction",
+    "says": "The correction, in minutes",
+    "do": "arc(moon_sine * moon_circle / 21600)",
+    "verse": [
+     "SūrSiddh, 2",
+     39
+    ]
+   },
+   {
+    "name": "moon",
+    "says": "True place of the Moon",
+    "do": "(mean_moon + moon_correction) % 21600",
+    "verse": [
+     "SūrSiddh, 2",
+     45
+    ],
+    "as": "angle"
+   }
+  ]
+ },
+ "tools": [
+  {
+   "name": "weekday",
+   "does": "Weekday of any date",
+   "asks": [
+    [
+     "day",
+     "week"
+    ],
+    [
+     "weekday"
+    ],
+    [
+     "what",
+     "day"
+    ],
+    [
+     "வாரம்"
+    ],
+    [
+     "वार"
+    ]
+   ],
+   "ask": "Calculate the weekday of 15 August 1947",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "name": "weekday",
+     "says": "Take away the sevens and count on from Sunday",
+     "do": "days % 7",
+     "verse": [
+      "SūrSiddh, 1",
+      51
+     ],
+     "as": "weekdays"
+    }
+   ],
+   "answer": "{date} is a {weekday}."
+  },
+  {
+   "name": "tithi",
+   "does": "Tithi, the lunar day",
+   "asks": [
+    [
+     "tithi"
+    ],
+    [
+     "lunar",
+     "day"
+    ],
+    [
+     "तिथि"
+    ],
+    [
+     "திதி"
+    ]
+   ],
+   "ask": "What is the tithi today?",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "use": "sun"
+    },
+    {
+     "use": "moon"
+    },
+    {
+     "name": "ahead",
+     "says": "How far the Moon is ahead of the Sun",
+     "do": "(moon - sun) % 21600",
+     "verse": [
+      "SūrSiddh, 2",
+      66
+     ],
+     "as": "angle"
+    },
+    {
+     "name": "tithi_size",
+     "says": "One tithi, in minutes",
+     "words": [
+      [
+       "kha",
+       "0"
+      ],
+      [
+       "aśvi",
+       "2"
+      ],
+      [
+       "śaila",
+       "7"
+      ]
+     ],
+     "verse": [
+      "SūrSiddh, 2",
+      64
+     ]
+    },
+    {
+     "name": "tithi",
+     "says": "Whole tithis that have passed, so this one is running",
+     "do": "ahead / tithi_size",
+     "verse": [
+      "SūrSiddh, 2",
+      66
+     ],
+     "as": "tithis"
+    }
+   ],
+   "answer": "On {date} the tithi is {tithi}.",
+   "note": "The time is 6 in the morning in Ujjain. It can differ by one from a modern almanac, because the book's Moon is up to about 4 degrees off."
+  },
+  {
+   "name": "nakshatra",
+   "does": "Nakshatra, the Moon's star",
+   "asks": [
+    [
+     "nakshatra"
+    ],
+    [
+     "birth",
+     "star"
+    ],
+    [
+     "nakshatram"
+    ],
+    [
+     "नक्षत्र"
+    ],
+    [
+     "நட்சத்திர"
+    ]
+   ],
+   "ask": "What is the nakshatra today?",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "use": "moon"
+    },
+    {
+     "name": "nakshatra",
+     "says": "One nakshatra is 800 minutes",
+     "do": "moon / 800",
+     "verse": [
+      "SūrSiddh, 2",
+      64
+     ],
+     "as": "nakshatras"
+    }
+   ],
+   "answer": "On {date} the Moon is in {nakshatra}.",
+   "note": "The time is 6 in the morning in Ujjain. It can differ by one from a modern almanac, because the book's Moon is up to about 4 degrees off. The Moon changes its star about once a day, so a birth star also depends on the hour and place of birth."
+  },
+  {
+   "name": "yoga",
+   "does": "Yoga of the almanac",
+   "asks": [
+    [
+     "panchang",
+     "yoga"
+    ],
+    [
+     "almanac",
+     "yoga"
+    ]
+   ],
+   "ask": "Calculate the panchang yoga today",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "use": "sun"
+    },
+    {
+     "use": "moon"
+    },
+    {
+     "name": "both",
+     "says": "The Sun and the Moon added together",
+     "do": "(sun + moon) % 21600",
+     "verse": [
+      "SūrSiddh, 2",
+      65
+     ],
+     "as": "angle"
+    },
+    {
+     "name": "yoga",
+     "says": "One yoga is 800 minutes too",
+     "do": "both / 800",
+     "verse": [
+      "SūrSiddh, 2",
+      65
+     ],
+     "as": "yogas"
+    }
+   ],
+   "answer": "On {date} the yoga is {yoga}.",
+   "note": "The time is 6 in the morning in Ujjain. It can differ by one from a modern almanac, because the book's Moon is up to about 4 degrees off."
+  },
+  {
+   "name": "moon_sign",
+   "does": "Moon sign (rashi)",
+   "asks": [
+    [
+     "moon",
+     "sign"
+    ],
+    [
+     "rashi"
+    ],
+    [
+     "rasi"
+    ],
+    [
+     "राशि"
+    ],
+    [
+     "ராசி"
+    ],
+    [
+     "where",
+     "moon"
+    ]
+   ],
+   "ask": "Which rashi is the Moon in today?",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "use": "moon"
+    },
+    {
+     "name": "sign",
+     "says": "A sign is 30 degrees",
+     "do": "moon / 1800",
+     "verse": [
+      "SūrSiddh, 1",
+      28
+     ],
+     "as": "signs"
+    }
+   ],
+   "answer": "On {date} the Moon is in {sign}.",
+   "note": "The time is 6 in the morning in Ujjain. It can differ by one from a modern almanac, because the book's Moon is up to about 4 degrees off. The names of the signs and stars are added by the app, in the order that the book counts them."
+  },
+  {
+   "name": "sun_sign",
+   "does": "Sun sign",
+   "asks": [
+    [
+     "sun",
+     "sign"
+    ],
+    [
+     "where",
+     "sun"
+    ],
+    [
+     "zodiac"
+    ]
+   ],
+   "ask": "Which sign is the Sun in today?",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "use": "sun"
+    },
+    {
+     "name": "sign",
+     "says": "A sign is 30 degrees",
+     "do": "sun / 1800",
+     "verse": [
+      "SūrSiddh, 1",
+      28
+     ],
+     "as": "signs"
+    }
+   ],
+   "answer": "On {date} the Sun is in {sign}.",
+   "note": "The book counts the signs from the stars, as Indian almanacs do. Western signs start about 24 degrees earlier, so they often differ. The names of the signs and stars are added by the app, in the order that the book counts them."
+  },
+  {
+   "name": "mars",
+   "does": "Average place of Mars",
+   "asks": [
+    [
+     "mars"
+    ],
+    [
+     "mangal"
+    ],
+    [
+     "மங்கள"
+    ],
+    [
+     "मंगल"
+    ]
+   ],
+   "ask": "Where is Mars today?",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "name": "turns",
+     "says": "Turns of Mars in one great age",
+     "words": [
+      [
+       "dasra",
+       "2"
+      ],
+      [
+       "tri",
+       "3"
+      ],
+      [
+       "aṣṭa",
+       "8"
+      ],
+      [
+       "rasa",
+       "6"
+      ],
+      [
+       "aṅka",
+       "9"
+      ],
+      [
+       "akṣi",
+       "2"
+      ],
+      [
+       "locana",
+       "2"
+      ]
+     ],
+     "verse": [
+      "SūrSiddh, 1",
+      30
+     ]
+    },
+    {
+     "name": "place",
+     "says": "Average place of Mars: turns times days, divided by the days of the age, without the whole circles",
+     "do": "nadis * turns * 21600 / (civil * 60) % 21600",
+     "verse": [
+      "SūrSiddh, 1",
+      53
+     ],
+     "as": "angle"
+    },
+    {
+     "name": "sign",
+     "says": "Its sign: 30 degrees each",
+     "do": "place / 1800",
+     "verse": [
+      "SūrSiddh, 1",
+      28
+     ],
+     "as": "signs"
+    }
+   ],
+   "answer": "On {date} the average place of Mars is {place}, in {sign}.",
+   "note": "This is the average place. The real planet can stand many degrees away, and the book has four more corrections for it that the app doesn't do yet."
+  },
+  {
+   "name": "jupiter",
+   "does": "Average place of Jupiter",
+   "asks": [
+    [
+     "jupiter"
+    ],
+    [
+     "brihaspati"
+    ],
+    [
+     "बृहस्पति"
+    ]
+   ],
+   "ask": "Where is Jupiter today?",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "name": "turns",
+     "says": "Turns of Jupiter in one great age",
+     "words": [
+      [
+       "kha",
+       "0"
+      ],
+      [
+       "dasra",
+       "2"
+      ],
+      [
+       "akṣi",
+       "2"
+      ],
+      [
+       "veda",
+       "4"
+      ],
+      [
+       "ṣaṣ",
+       "6"
+      ],
+      [
+       "vahni",
+       "3"
+      ]
+     ],
+     "verse": [
+      "SūrSiddh, 1",
+      31
+     ]
+    },
+    {
+     "name": "place",
+     "says": "Average place of Jupiter: turns times days, divided by the days of the age, without the whole circles",
+     "do": "nadis * turns * 21600 / (civil * 60) % 21600",
+     "verse": [
+      "SūrSiddh, 1",
+      53
+     ],
+     "as": "angle"
+    },
+    {
+     "name": "sign",
+     "says": "Its sign: 30 degrees each",
+     "do": "place / 1800",
+     "verse": [
+      "SūrSiddh, 1",
+      28
+     ],
+     "as": "signs"
+    }
+   ],
+   "answer": "On {date} the average place of Jupiter is {place}, in {sign}.",
+   "note": "This is the average place. The real planet can stand many degrees away, and the book has four more corrections for it that the app doesn't do yet."
+  },
+  {
+   "name": "saturn",
+   "does": "Average place of Saturn",
+   "asks": [
+    [
+     "saturn"
+    ],
+    [
+     "shani"
+    ],
+    [
+     "शनि"
+    ],
+    [
+     "சனி"
+    ]
+   ],
+   "ask": "Where is Saturn today?",
+   "date": true,
+   "steps": [
+    {
+     "use": "count"
+    },
+    {
+     "use": "nadis"
+    },
+    {
+     "name": "turns",
+     "says": "Turns of Saturn in one great age",
+     "words": [
+      [
+       "bhujaṃga",
+       "8"
+      ],
+      [
+       "ṣaṣ",
+       "6"
+      ],
+      [
+       "pañca",
+       "5"
+      ],
+      [
+       "rasa",
+       "6"
+      ],
+      [
+       "veda",
+       "4"
+      ],
+      [
+       "niśākara",
+       "1"
+      ]
+     ],
+     "verse": [
+      "SūrSiddh, 1",
+      32
+     ]
+    },
+    {
+     "name": "place",
+     "says": "Average place of Saturn: turns times days, divided by the days of the age, without the whole circles",
+     "do": "nadis * turns * 21600 / (civil * 60) % 21600",
+     "verse": [
+      "SūrSiddh, 1",
+      53
+     ],
+     "as": "angle"
+    },
+    {
+     "name": "sign",
+     "says": "Its sign: 30 degrees each",
+     "do": "place / 1800",
+     "verse": [
+      "SūrSiddh, 1",
+      28
+     ],
+     "as": "signs"
+    }
+   ],
+   "answer": "On {date} the average place of Saturn is {place}, in {sign}.",
+   "note": "This is the average place. The real planet can stand many degrees away, and the book has four more corrections for it that the app doesn't do yet."
+  },
+  {
+   "name": "earth",
+   "does": "Distance around the Earth",
+   "asks": [
+    [
+     "earth",
+     "around"
+    ],
+    [
+     "earth",
+     "circumference"
+    ],
+    [
+     "earth",
+     "big"
+    ],
+    [
+     "earth",
+     "size"
+    ]
+   ],
+   "ask": "How big is the Earth?",
+   "date": false,
+   "steps": [
+    {
+     "name": "across",
+     "says": "The Earth is twice 800 yojanas across",
+     "do": "800 * 2",
+     "verse": [
+      "SūrSiddh, 1",
+      59
+     ]
+    },
+    {
+     "name": "square",
+     "says": "Its square, times ten",
+     "do": "across * across * 10",
+     "verse": [
+      "SūrSiddh, 1",
+      59
+     ]
+    },
+    {
+     "name": "around",
+     "says": "The square root of that",
+     "do": "sqrt(square)",
+     "verse": [
+      "SūrSiddh, 1",
+      59
+     ]
+    }
+   ],
+   "answer": "The Earth is {around} yojanas around.",
+   "note": "The book uses the square root of 10, about 3.162, where we use pi, about 3.142. How long a yojana was is not certain."
+  },
+  {
+   "name": "kali",
+   "does": "Length of the Kali age",
+   "asks": [
+    [
+     "kali",
+     "long"
+    ],
+    [
+     "kali",
+     "years"
+    ],
+    [
+     "kali",
+     "length"
+    ]
+   ],
+   "ask": "How long is the Kali age in years?",
+   "date": false,
+   "steps": [
+    {
+     "name": "yuga",
+     "says": "Solar years in one great age",
+     "words": [
+      [
+       "kha-catuṣka",
+       "0000"
+      ],
+      [
+       "rada",
+       "32"
+      ],
+      [
+       "arṇava",
+       "4"
+      ]
+     ],
+     "verse": [
+      "SūrSiddh, 1",
+      29
+     ]
+    },
+    {
+     "name": "kali",
+     "says": "The Kali age is one tenth of it",
+     "do": "yuga / 10 * 1",
+     "verse": [
+      "SūrSiddh, 1",
+      17
+     ]
+    }
+   ],
+   "answer": "The Kali age lasts {kali} years."
+  }
+ ]
+}

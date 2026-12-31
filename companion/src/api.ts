@@ -14,8 +14,14 @@ export type Verse = {
   word_by_word: string | null
   speaker: string | null
 }
+/** One step of a calculation, with the verse it comes from. */
+export type Line = { says: string; work: string; value: string; words: [string, string][]; citation: string | null; original: string | null }
 export type Reply =
-  | { kind: 'verses'; verses: Verse[] }
+  | { kind: 'verses'; verses: Verse[]; note?: string | null }
+  | { kind: 'subject'; title: string; note: string | null; books: { title: string; verses: number }[]; asks: { does: string; ask: string }[] }
+  | { kind: 'everything' }
+  | { kind: 'calculation'; title: string; worked: { answer: string; note: string | null; lines: Line[] } }
+  | { kind: 'problem'; message: string }
   | { kind: 'meaning'; meanings: { word: string; meaning: string }[] }
   | { kind: 'command'; decision: { action: 'call' | 'stop'; tool: string; inputs: Record<string, string> }; does: string; uses: 'camera' | 'microphone' | 'movement' | null }
   | { kind: 'nothing' }
@@ -25,7 +31,12 @@ export type Shelf = { books: { file: string; title: string; verses: number }[]; 
 
 export const shelf = () => invoke<Shelf>('shelf')
 export const removeBook = (name: string) => invoke<Shelf>('remove_book', { name })
-export const say = (text: string) => invoke<Reply>('say', { text })
+/** The answer, and what the conversation is about from now on. */
+export const say = (text: string) => {
+  const now = new Date()
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-')
+  return invoke<{ reply: Reply; subject: string | null }>('say', { text, today })
+}
 
 const PIECE = 4 * 1024 * 1024
 

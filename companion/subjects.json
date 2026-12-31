@@ -1,0 +1,255 @@
+[
+ {
+  "title": "Astronomy",
+  "words": [
+   [
+    "astronomy"
+   ],
+   [
+    "khagol"
+   ],
+   [
+    "खगोल"
+   ],
+   [
+    "வானியல்"
+   ]
+  ],
+  "books": [
+   "suryasiddhanta",
+   "rigvedavedangajyotisha"
+  ],
+  "note": null
+ },
+ {
+  "title": "Astrology",
+  "words": [
+   [
+    "astrology"
+   ],
+   [
+    "jyotish"
+   ],
+   [
+    "jyotisha"
+   ],
+   [
+    "jyothisham"
+   ],
+   [
+    "horoscope"
+   ],
+   [
+    "ज्योतिष"
+   ],
+   [
+    "ஜோதிடம்"
+   ],
+   [
+    "சோதிடம்"
+   ]
+  ],
+  "books": [
+   "tikanikayatra",
+   "krishiparashara",
+   "suryasiddhanta"
+  ],
+  "note": "This is what the old books say. There is no evidence that planets decide what happens to people."
+ },
+ {
+  "title": "Mathematics",
+  "words": [
+   [
+    "ancient",
+    "maths"
+   ],
+   [
+    "ancient",
+    "math"
+   ],
+   [
+    "ancient",
+    "mathematics"
+   ],
+   [
+    "vedic",
+    "maths"
+   ],
+   [
+    "vedic",
+    "mathematics"
+   ],
+   [
+    "maths"
+   ],
+   [
+    "math"
+   ],
+   [
+    "mathematics"
+   ],
+   [
+    "ganita"
+   ],
+   [
+    "गणित"
+   ],
+   [
+    "கணிதம்"
+   ]
+  ],
+  "books": [
+   "suryasiddhanta"
+  ],
+  "note": "No book on this phone is only about mathematics. The Suryasiddhanta uses it to work out the sky."
+ },
+ {
+  "title": "Ayurveda and health",
+  "words": [
+   [
+    "ayurveda"
+   ],
+   [
+    "ayurvedic",
+    "medicine"
+   ],
+   [
+    "health"
+   ],
+   [
+    "medicine"
+   ],
+   [
+    "charaka"
+   ],
+   [
+    "charaka",
+    "samhita"
+   ],
+   [
+    "sushruta"
+   ],
+   [
+    "susruta"
+   ],
+   [
+    "sushruta",
+    "samhita"
+   ],
+   [
+    "आयुर्वेद"
+   ],
+   [
+    "स्वास्थ्य"
+   ],
+   [
+    "ஆயுர்வேதம்"
+   ]
+  ],
+  "books": [
+   "charakasamhita",
+   "sushrutasamhita"
+  ],
+  "note": "These are the words of an old book, not medical advice. Some old remedies are poisonous. Please ask a doctor."
+ },
+ {
+  "title": "Ramayana",
+  "words": [
+   [
+    "ramayana"
+   ],
+   [
+    "ramayan"
+   ],
+   [
+    "रामायण"
+   ],
+   [
+    "ராமாயணம்"
+   ],
+   [
+    "இராமாயணம்"
+   ]
+  ],
+  "books": [
+   "ramayana"
+  ],
+  "note": null
+ },
+ {
+  "title": "Bhagavad Gita",
+  "words": [
+   [
+    "gita"
+   ],
+   [
+    "geeta"
+   ],
+   [
+    "bhagavad",
+    "gita"
+   ],
+   [
+    "bhagvat",
+    "gita"
+   ],
+   [
+    "bhagwat",
+    "gita"
+   ],
+   [
+    "गीता"
+   ],
+   [
+    "கீதை"
+   ]
+  ],
+  "books": [
+   "bhagavadgita"
+  ],
+  "note": null
+ },
+ {
+  "title": "Mahabharata",
+  "words": [
+   [
+    "mahabharata"
+   ],
+   [
+    "mahabharat"
+   ],
+   [
+    "महाभारत"
+   ],
+   [
+    "மகாபாரதம்"
+   ]
+  ],
+  "books": [
+   "mahabharata",
+   "bhagavadgita"
+  ],
+  "note": null
+ },
+ {
+  "title": "Tirukkural",
+  "words": [
+   [
+    "kural"
+   ],
+   [
+    "thirukkural"
+   ],
+   [
+    "tirukkural"
+   ],
+   [
+    "திருக்குறள்"
+   ]
+  ],
+  "books": [
+   "tirukkural"
+  ],
+  "note": null
+ }
+]
