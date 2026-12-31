@@ -1,0 +1,64 @@
+{
+  "v": 1,
+  "part": "led-strip",
+  "title": "Strip of 16 colour LEDs (WS2812)",
+  "driver": "ws2812",
+  "needsPsram": false,
+  "guide": "Give the strip its own 5 V supply and share the ground with the board. The data wire needs one pin.",
+  "tools": [
+    {
+      "name": "set_strip_color",
+      "does": "Gives the strip a colour",
+      "uses": null,
+      "inputs": {},
+      "examples": [
+        "make the strip blue",
+        "set the strip to red",
+        "turn the led strip green",
+        "change the strip to purple",
+        "colour the leds orange",
+        "set the leds to warm white",
+        "make the leds pink",
+        "change the led color to yellow",
+        "paint the strip saffron",
+        "I want the strip in gold"
+      ]
+    },
+    {
+      "name": "set_strip_brightness",
+      "does": "Makes the strip brighter or dimmer",
+      "uses": null,
+      "inputs": {},
+      "examples": [
+        "dim the strip",
+        "make the strip brighter",
+        "set the strip brightness to 40",
+        "dim the leds a little",
+        "brighten the led strip",
+        "lower the brightness of the strip",
+        "raise the brightness of the leds",
+        "strip brightness to half",
+        "make the leds dimmer",
+        "full brightness on the strip"
+      ]
+    },
+    {
+      "name": "play_strip_pattern",
+      "does": "Plays a pattern on the strip",
+      "uses": null,
+      "inputs": {},
+      "examples": [
+        "play a rainbow on the strip",
+        "make the strip blink",
+        "let the leds breathe",
+        "start the fire effect",
+        "run a wave on the leds",
+        "blink the leds",
+        "show a rainbow pattern",
+        "make the strip sparkle",
+        "start a chase on the strip",
+        "play the diya pattern"
+      ]
+    }
+  ]
+}

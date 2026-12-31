@@ -1,0 +1,59 @@
+# Dhatu companion
+
+A phone app that goes with Dhatu. It answers questions about ancient books in English, Hindi and Tamil. Every answer is a verse with its source, and nothing leaves the phone.
+
+It is a first version. It isn't in an app store, and it can't talk to a board yet.
+
+| Folder | What it is |
+| --- | --- |
+| `core` | Reads questions and looks them up. Plain Rust, without a screen, so it can be tested on any computer. |
+| `parts` | What a board can have, and what people say to it. |
+| `src-tauri` | Connects `core` to the screens, with [Tauri](https://tauri.app). |
+| `src` | The screens, in React. |
+
+## The library
+
+Each book is a `.dhatu` file: an SQLite database with the verses, their translations, a dictionary and a search index. The app only reads it. `core/src/library.rs` says which tables it needs, and refuses a file with another layout number.
+
+Add and remove books with the "Library" button, which also shows who made the texts. Files that you put in `companion/library` before you build are in the app from the start.
+
+## Parts for a board
+
+Each file in `parts` describes one part and its tools: a camera, a speaker, a microphone, a strip of 16 LEDs, another board, and a light or relay. Dhatu learns their example sentences when the app starts. `parts/other.json` has sentences that no part should act on.
+
+The app understands these commands, but the firmware that drives the parts isn't written yet. To add a part, copy a file, change it and add it to `core/src/parts.rs`:
+
+- `driver` is what the firmware has to have. A new driver needs new firmware, a new tool for an old driver doesn't.
+- `uses` is `camera`, `microphone`, `movement` or `null`. The app has to ask before the first three.
+- `examples` are 4 to 40 sentences that people would say. Ten work well.
+- `inputs` says which word of the sentence goes where, as in Dhatu's own tools.
+
+A part can't hold code. `Part::read` refuses files with unknown fields, unknown drivers, hidden characters or very long texts.
+
+## Try it on a computer
+
+```sh
+cd core
+cargo test
+cargo run --release --example ask -- bhagavadgita.dhatu "What does the Gita say about anger?" "next verse"
+```
+
+With the screens, from this folder:
+
+```sh
+npm install
+npm run tauri dev
+```
+
+## Make the Android app
+
+You need Android Studio with its SDK and NDK, and `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME`, as in [Tauri's guide](https://v2.tauri.app/start/prerequisites/#android).
+
+```sh
+rustup target add aarch64-linux-android
+npm run tauri android init
+npm run tauri icon ../assets/icon.svg
+npm run tauri android build -- --debug --apk --target aarch64
+```
+
+If the build asks for an Android platform that you don't have, install it in Android Studio, or lower `compileSdk` and `targetSdk` in `src-tauri/gen/android/app/build.gradle.kts`. 36 works.

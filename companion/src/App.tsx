@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { addBook, removeBook, say, shelf, type Reply, type Shelf } from './api.ts'
+import mark from './mark.svg'
+import { Answer, LANGUAGES, type Language } from './Answer.tsx'
+
+type Entry = { id: number; text: string; reply: Reply | { kind: 'error'; message: string } | null }
+
+const IDEAS = ['What does the Kural say about friendship?', 'திருக்குறள் 391', 'What does yoga mean?', 'Turn on the kitchen light']
+const KEPT = 40
+
+/** The conversation stays on this phone. */
+const saved = <T,>(key: string, otherwise: T): T => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '') as T
+  } catch {
+    return otherwise
+  }
+}
+
+export function App() {
+  const [library, setLibrary] = useState<Shelf | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [entries, setEntries] = useState<Entry[]>(() => saved<Entry[]>('entries', []).filter(({ reply }) => reply))
+  const [language, setLanguage] = useState<Language>(() => saved<Language>('language', 'english'))
+  const [text, setText] = useState('')
+  const [progress, setProgress] = useState<number | null>(null)
+  const [isAbout, setIsAbout] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+  const newest = useRef<HTMLElement>(null)
+
+  useEffect(() => void shelf().then(setLibrary, (error) => setProblem(String(error))), [])
+  useEffect(() => localStorage.setItem('entries', JSON.stringify(entries.slice(-KEPT))), [entries])
+  useEffect(() => localStorage.setItem('language', JSON.stringify(language)), [language])
+  useEffect(() => {
+    newest.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [entries])
+
+  async function ask(question: string) {
+    const asked = question.trim()
+    if (!asked) return
+    const id = Date.now()
+    setText('')
+    setEntries((list) => [...list, { id, text: asked, reply: null }])
+    const reply = await say(asked).catch((error) => ({ kind: 'error' as const, message: String(error) }))
+    setEntries((list) => list.map((entry) => (entry.id === id ? { ...entry, reply } : entry)))
+  }
+
+  async function pick(chosen: File[]) {
+    setProblem(null)
+    try {
+      for (const [i, book] of chosen.entries()) {
+        setLibrary(await addBook(book, (part) => setProgress((i + part) / chosen.length)).catch((error) => Promise.reject(`${book.name}: ${error}`)))
+      }
+    } catch (error) {
+      setProblem(String(error))
+    } finally {
+      setProgress(null)
+    }
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    void ask(text)
+  }
+  const isEmpty = library?.books.length === 0
+
+  return (
+    <div className="app">
+      <header>
+        <img src={mark} alt="" width="36" height="36" />
+        <h1>Dhatu</h1>
+        <button type="button" className="quiet" aria-expanded={isAbout} onClick={() => setIsAbout(!isAbout)}>Library</button>
+      </header>
+
+      {isAbout && (
+        <section className="about">
+          {isEmpty && <p>There are no books on this phone yet.</p>}
+          <ul>
+            {library?.books.map(({ file, title, verses }) => (
+              <li key={file}>
+                <span>{title}<br /><span className="small">{verses.toLocaleString()} verses</span></span>
+                <button type="button" className="quiet" aria-label={`Remove ${title}`} onClick={() => void removeBook(file).then(setLibrary, (error) => setProblem(String(error)))}>Remove</button>
+              </li>
+            ))}
+          </ul>
+          {library?.credits.map(([key, value]) => <p key={key} className="small">{value}</p>)}
+          <div className="row">
+            <button type="button" onClick={() => file.current?.click()} disabled={progress !== null}>Add books</button>
+            {entries.length > 0 && <button type="button" className="quiet" onClick={() => setEntries([])}>Clear conversation</button>}
+          </div>
+        </section>
+      )}
+      <input ref={file} type="file" multiple hidden onChange={(event) => { void pick([...(event.target.files ?? [])]); event.target.value = '' }} />
+      {progress !== null && <progress value={progress} aria-label="Adding books" />}
+      {problem && <p role="alert" className="problem">{problem}</p>}
+
+      <main aria-live="polite">
+        {entries.length === 0 && (
+          <section className="welcome">
+            <h2>Ask the ancient books</h2>
+            <p>In English, Hindi or Tamil. Every answer is a verse with its source, and nothing leaves this phone.</p>
+            {isEmpty && <button type="button" onClick={() => file.current?.click()} disabled={progress !== null}>Add books to begin</button>}
+            <ul>{IDEAS.map((idea) => <li key={idea}><button type="button" className="idea" onClick={() => void ask(idea)}>{idea}</button></li>)}</ul>
+          </section>
+        )}
+        {entries.map((entry, i) => (
+          <article key={entry.id} ref={i === entries.length - 1 ? newest : null}>
+            <p className="asked">{entry.text}</p>
+            {entry.reply?.kind === 'error' ? <p role="alert" className="problem">{entry.reply.message}</p> : entry.reply && <Answer reply={entry.reply} language={language} onAsk={ask} onAdd={() => file.current?.click()} />}
+          </article>
+        ))}
+      </main>
+
+      <footer>
+        <div className="languages" role="group" aria-label="Show translations in">
+          {LANGUAGES.map(({ id, label }) => <button key={id} type="button" aria-pressed={language === id} onClick={() => setLanguage(id)}>{label}</button>)}
+        </div>
+        <form onSubmit={submit}>
+          <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Ask, or tell your board" aria-label="Your question" enterKeyHint="send" autoComplete="off" />
+          <button type="submit" disabled={!text.trim()}>Ask</button>
+        </form>
+      </footer>
+    </div>
+  )
+}

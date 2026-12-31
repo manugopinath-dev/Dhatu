@@ -1,0 +1,46 @@
+{
+  "v": 1,
+  "part": "microphone",
+  "title": "I2S microphone",
+  "driver": "i2s-microphone",
+  "needsPsram": false,
+  "guide": "Connect its clock, word select and data pins, and power it with 3.3 V.",
+  "tools": [
+    {
+      "name": "measure_noise",
+      "does": "Measures how loud the room is",
+      "uses": "microphone",
+      "inputs": {},
+      "examples": [
+        "how loud is it here",
+        "how noisy is the room",
+        "measure the noise",
+        "check the noise level",
+        "is it noisy in the hall",
+        "tell me the sound level",
+        "what is the noise level",
+        "is the room quiet",
+        "measure how loud it is",
+        "check how loud the street is"
+      ]
+    },
+    {
+      "name": "record_sound",
+      "does": "Records a short sound",
+      "uses": "microphone",
+      "inputs": {},
+      "examples": [
+        "record a sound",
+        "record my voice",
+        "start recording",
+        "record ten seconds",
+        "record what you hear",
+        "make a recording",
+        "capture some audio",
+        "record the birds outside",
+        "listen for a minute and save it",
+        "take a voice note"
+      ]
+    }
+  ]
+}

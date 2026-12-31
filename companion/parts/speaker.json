@@ -1,0 +1,49 @@
+{
+  "v": 1,
+  "part": "speaker",
+  "title": "Speaker with an I2S amplifier",
+  "driver": "i2s-speaker",
+  "needsPsram": false,
+  "guide": "Connect the amplifier's clock, word select and data pins. The speaker goes to the amplifier, never to the board.",
+  "tools": [
+    {
+      "name": "play_sound",
+      "does": "Plays a sound from the board",
+      "uses": null,
+      "inputs": {
+        "sound": "karma"
+      },
+      "examples": [
+        "play a sound",
+        "play the bell",
+        "ring the bell",
+        "play a chime",
+        "sound the alarm",
+        "play the welcome tune",
+        "beep twice",
+        "make a beep",
+        "play the temple bell",
+        "ring the chime"
+      ]
+    },
+    {
+      "name": "set_volume",
+      "does": "Makes the speaker louder or quieter",
+      "uses": null,
+      "inputs": {},
+      "examples": [
+        "set the volume to 5",
+        "turn the volume up",
+        "turn the volume down",
+        "make it louder",
+        "make it quieter",
+        "lower the volume",
+        "raise the volume",
+        "volume to ten",
+        "increase the volume",
+        "reduce the volume a bit",
+        "the sound is too loud"
+      ]
+    }
+  ]
+}

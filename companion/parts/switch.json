@@ -1,0 +1,52 @@
+{
+  "v": 1,
+  "part": "switch",
+  "title": "Light or relay that is on or off",
+  "driver": "switch",
+  "needsPsram": false,
+  "guide": "Use a relay module for anything above 3.3 V. Mains wiring is work for an electrician.",
+  "tools": [
+    {
+      "name": "switch_on",
+      "does": "Switches it on",
+      "uses": null,
+      "inputs": {
+        "device": "karma",
+        "place": "adhikarana"
+      },
+      "examples": [
+        "turn on the kitchen light",
+        "switch on the lamp",
+        "turn the fan on",
+        "lights on please",
+        "switch the heater on",
+        "turn on the lights in the hall",
+        "put the light on",
+        "power on the lamp",
+        "start the fan",
+        "it's dark, light please"
+      ]
+    },
+    {
+      "name": "switch_off",
+      "does": "Switches it off",
+      "uses": null,
+      "inputs": {
+        "device": "karma",
+        "place": "adhikarana"
+      },
+      "examples": [
+        "turn off the kitchen light",
+        "switch off the lamp",
+        "turn the fan off",
+        "lights off please",
+        "switch the heater off",
+        "turn off the lights in the hall",
+        "put the light out",
+        "power off the lamp",
+        "stop the fan",
+        "turn everything off"
+      ]
+    }
+  ]
+}
