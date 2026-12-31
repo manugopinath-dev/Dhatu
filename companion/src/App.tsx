@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { addBook, checkUpdates, getBook, removeBook, say, shelf, type Newer, type Reply, type Shelf } from './api.ts'
+import { addBook, checkUpdates, getBook, removeBook, say, shelf, type Ask, type Newer, type Reply, type Shelf } from './api.ts'
 import mark from './mark.svg'
 import { Answer, LANGUAGES, type Language } from './Answer.tsx'
 
 type Entry = { id: number; text: string; reply: Reply | { kind: 'error'; message: string } | null }
 
-const IDEAS = ['Do you know astrology?', 'What is the tithi today?', 'What does the Kural say about friendship?', 'திருக்குறள் 391', 'Turn on the kitchen light']
+const IDEAS = ['What does astrology say about me?', 'Do you know astrology?', 'What is the tithi today?', 'What does the Kural say about friendship?', 'திருக்குறள் 391', 'Turn on the kitchen light']
 const KEPT = 40
 const STATES = { new: 'New', changed: 'Newer version', removed: 'You removed it' }
 const megabytes = (size: number) => `${Math.max(0.1, size / 1e6).toFixed(1)} MB`
+
+/** What to choose next, so that typing is only for what isn't here. */
+function choices(entry: Entry | undefined): Ask[] {
+  if (!entry?.reply) return []
+  const plain = (text: string) => ({ does: text, ask: text })
+  const { reply } = entry
+  const next = reply.kind === 'verses' ? ['Next verse', 'Previous verse'].map(plain) : reply.kind === 'calculation' ? (reply.more ?? []) : []
+  return [...next, ...IDEAS.filter((idea) => idea !== entry.text).map(plain)]
+}
 
 /** The conversation stays on this phone. */
 const saved = <T,>(key: string, otherwise: T): T => {
@@ -27,6 +36,7 @@ export function App() {
   const [text, setText] = useState('')
   const [subject, setSubject] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
+  const [isTyping, setIsTyping] = useState(false)
   const [newer, setNewer] = useState<Newer[] | null>(null)
   const [isChecking, setIsChecking] = useState(false)
   const [isAbout, setIsAbout] = useState(false)
@@ -45,6 +55,7 @@ export function App() {
     if (!asked) return
     const id = Date.now()
     setText('')
+    setIsTyping(false)
     setEntries((list) => [...list, { id, text: asked, reply: null }])
     const reply = await say(asked).then((said) => { setSubject(said.subject); return said.reply }, (error) => ({ kind: 'error' as const, message: String(error) }))
     setEntries((list) => list.map((entry) => (entry.id === id ? { ...entry, reply } : entry)))
@@ -162,10 +173,16 @@ export function App() {
         <div className="languages" role="group" aria-label="Show translations in">
           {LANGUAGES.map(({ id, label }) => <button key={id} type="button" aria-pressed={language === id} onClick={() => setLanguage(id)}>{label}</button>)}
         </div>
-        <form onSubmit={submit}>
-          <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Ask, or tell your board" aria-label="Your question" enterKeyHint="send" autoComplete="off" />
+        {isTyping ? <form onSubmit={submit}>
+          <button type="button" className="quiet" aria-label="Back to the choices" onClick={() => setIsTyping(false)}>←</button>
+          <input autoFocus value={text} onChange={(event) => setText(event.target.value)} placeholder="Ask, or tell your board" aria-label="Your question" enterKeyHint="send" autoComplete="off" />
           <button type="submit" disabled={!text.trim()}>Ask</button>
-        </form>
+        </form> : <div className="next">
+          <div className="choices" role="group" aria-label="What to ask next" key={entries.at(-1)?.id}>
+            {choices(entries.at(-1)).map(({ does, ask: question }) => <button key={question} type="button" className="quiet" onClick={() => void ask(question)}>{does}</button>)}
+          </div>
+          <button type="button" onClick={() => setIsTyping(true)}>Other</button>
+        </div>}
       </footer>
     </div>
   )

@@ -13,13 +13,15 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 - The companion does 25 calculations of the Suryasiddhanta, and shows every step with its numbers and its verse. A step that isn't from the book says so.
   - For astrology: birth chart with houses, rising sign, Sun sign (Indian and Western), Moon sign, first dasha and the panchang.
   - For astronomy: true places of five planets with their backward motion, Rahu and Ketu, length of the day in a city, of the year and of the month, and the size of the Earth.
-- It reads a time and 79 Indian cities, as in "birth chart for 15 August 1947, 5:30 am in Chennai".
+- It reads a time and about 7,000 Indian towns and 475,000 villages (from [GeoNames](https://www.geonames.org), CC BY 4.0), as in "birth chart for 15 August 1947, 5:30 am in Chennai".
 - "Sunsign", "moonsign" and "birthstar" work as one word too. "What is my sunsign" without a date asks for the date of birth.
+- The companion offers choices after every answer, and lists for the date, time, state and town or village of a birth. "Other" opens the text field.
 - "Check for updates" in the companion gets new and changed books without a new app. Each list of books is signed, and the app refuses anything else.
 
 ### Fixed
 
 - The companion answered almost only from the Tirukkural, because a translated book gets more points than one that isn't yet. Every book now has its turn, and a question can name any book in the library, such as "the Yoga Sutra" or "the Katha Upanishad".
+- "I was born on 19 June 1989, what does astrology say about me?" gave a verse about cattle. It now gives the birth chart, and without a birthday the companion asks for it.
 - An update of the companion now brings its newer books. Before, only the first start did.
 
 ## 0.5.3

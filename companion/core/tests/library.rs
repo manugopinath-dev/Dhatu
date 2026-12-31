@@ -191,3 +191,80 @@ fn works_out_what_the_book_tells() {
     // Without the book there is no source, so there is no number.
     assert!(!matches!(shelf("none", &[("other.dhatu", "")]).say("How big is the Earth?").unwrap(), Reply::Calculation { .. }));
 }
+
+/// A birthday and "astrology" gave a verse about healthy cattle, because the dictionary has "birth" in the word for kinds of cattle.
+#[test]
+fn draws_a_chart_when_astrology_is_asked_about_a_person() {
+    let book = "UPDATE chapter SET name = 'SūrSiddh, 1' WHERE id = 1;";
+    let cattle = "UPDATE verse SET original = 'sarvā gojātayaḥ', gloss = 'go=an ox; jātayaḥ=birth' WHERE id = 1; INSERT INTO search(rowid, en, hi, ta, gloss, sa, names) VALUES(90, '', '', '', 'an ox birth', '', '');
+        INSERT INTO verse VALUES(90, 1, 90, 'sarvā gojātayaḥ', '', 'jātayaḥ=birth', NULL, NULL, NULL, NULL, NULL);";
+    let new = || {
+        let mut companion = shelf("person", &[("suryasiddhanta.dhatu", book), ("krishiparashara.dhatu", cattle)]);
+        companion.today = Date::read("2026-12-31");
+        companion
+    };
+    for text in [
+        "My date of birth is 19 june 1989 , I am a female born in Odisha. What does astrology say about me.",
+        "I was born on 19/6/1989, tell me my astrology",
+        "मेरा जन्म 19/6/1989 को हुआ, ज्योतिष मेरे बारे में क्या कहता है",
+        "born 19 June 1989, what does jyotish say",
+    ] {
+        let Reply::Calculation { worked, .. } = new().say(text).unwrap() else { panic!("{text}") };
+        for line in ["19 June 1989\n", "Sun: Mithuna", "Moon: Dhanus (Sagittarius) (Mula)"] {
+            assert!(worked.answer.contains(line), "{text}: {line} in {}", worked.answer);
+        }
+        assert!(!worked.answer.contains("Rising"));
+        assert!(worked.note.unwrap().contains("Add the time and an Indian city"));
+    }
+    let Reply::Calculation { worked, .. } = new().say("I was born on 19 June 1989 at 5:30 am in Cuttack, what does astrology say about me").unwrap() else { panic!() };
+    assert!(worked.answer.contains("Cuttack\nRising sign: "), "{}", worked.answer);
+    // Without a birthday there is no chart, and today is nobody's birthday.
+    for text in ["What does astrology say about me?", "what does astrology say about me today", "my horoscope", "my horoscope today"] {
+        assert!(matches!(new().say(text).unwrap(), Reply::Problem { message, form: Some(form) } if message == "When were you born?" && form.date.is_none() && form.states.len() == 36), "{text}");
+    }
+    // The birthday can come after the subject.
+    let mut companion = new();
+    assert!(matches!(companion.say("can you teach me astrology").unwrap(), Reply::Subject { .. }));
+    assert!(matches!(companion.say("I was born on 19 June 1989").unwrap(), Reply::Calculation { .. }));
+    assert!(matches!(companion.say("what does astrology say about birth").unwrap(), Reply::Verses { .. }));
+}
+
+/// People choose a date, a time and a city, and the app writes the next question.
+#[test]
+fn offers_choices_that_it_understands() {
+    let book = "UPDATE chapter SET name = 'SūrSiddh, 1' WHERE id = 1;";
+    let mut companion = shelf("choices", &[("suryasiddhanta.dhatu", book)]);
+    companion.parts = Some(Parts::starter());
+    companion.today = Date::read("2026-12-31");
+    let Reply::Problem { form: Some(form), .. } = companion.say("my lagna, born on 19 June 1989 at 5:30 am").unwrap() else { panic!() };
+    assert_eq!((form.date, form.time, form.place, form.needs.len()), (Some([1989, 6, 19]), Some(330), None, 2));
+    let Reply::Problem { form: Some(form), .. } = companion.say("my birth chart 31 February 1990, Puri").unwrap() else { panic!() };
+    assert_eq!((form.date, form.place.as_ref()), (None, Some(&["Odisha".to_string(), "Puri".to_string()])));
+    // Towns from every state, by the name in the list.
+    for state in &form.states {
+        let towns = companion.towns(state);
+        for town in towns.large.iter().chain(towns.all.iter().step_by(60)) {
+            let Reply::Calculation { worked, form: None, more, .. } = companion.say(&format!("{}: 19 June 1989, 5:30 am, {town}, {state}", form.does)).unwrap() else { panic!("{town}, {state}") };
+            assert!(worked.answer.contains("Rising sign: "), "{}", worked.answer);
+            assert_eq!(more.len(), 5, "{town}, {state}");
+        }
+    }
+    let Reply::Calculation { more, .. } = companion.say("Birth chart: 19 June 1989, 5:30 am, Puri").unwrap() else { panic!() };
+    let starts = ["On 19 June 1989 at 5:30 am Indian time in Puri the rising", "On 19 June 1989 the Moon is in Dhanus", "On 19 June 1989 the Moon is in Mula", "On 19 June 1989 the Sun", "Born on 19 June 1989"];
+    for (one, start) in more.iter().zip(starts) {
+        let Reply::Calculation { worked, .. } = companion.say(&one.ask).unwrap() else { panic!("{}", one.ask) };
+        assert!(worked.answer.starts_with(start), "{}: {}", one.ask, worked.answer);
+    }
+    // Without a time and a city, a chart offers to add them, and nothing that needs them.
+    let Reply::Calculation { more, form: Some(form), .. } = companion.say("Birth chart: 19 June 1989").unwrap() else { panic!() };
+    assert_eq!((more.len(), form.date), (4, Some([1989, 6, 19])));
+    let Reply::Calculation { more, form: None, .. } = companion.say("What is the nakshatra today?").unwrap() else { panic!() };
+    assert!(more.is_empty());
+    assert!(matches!(companion.say("Birth chart: 19 June 1989, 5:30 am, Kurali, Punjab").unwrap(), Reply::Calculation { form: None, .. }), "it isn't the Kural");
+    // The other forms.
+    for (text, start) in [("Karana, a half day of the Moon: 1 May 2020", "On 1 May 2020 the karana"), ("Tithi, the lunar day: 1 May 2020", "On 1 May 2020 the tithi"), ("Name of the year, of 60: 1 May 2020", "On 1 May 2020 the year"), ("Length of the day in a city: 1 May 2020, Puri", "On 1 May 2020 the day in Puri")] {
+        let Reply::Calculation { worked, .. } = companion.say(text).unwrap() else { panic!("{text}") };
+        assert!(worked.answer.starts_with(start), "{}", worked.answer);
+    }
+    assert!(matches!(companion.say("my horoscope today, born on 19 June 1989").unwrap(), Reply::Calculation { .. }));
+}

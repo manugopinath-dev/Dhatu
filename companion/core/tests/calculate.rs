@@ -1,4 +1,4 @@
-use companion_core::{clock, Calculations, Date, Place, Subject, When};
+use companion_core::{clock, Calculations, Date, Places, Subject, When};
 
 const FILE: &str = include_str!("../../calculations/suryasiddhanta.json");
 
@@ -44,8 +44,9 @@ fn agrees_with_the_sky() {
 /// The signs come from modern positions of the planets, and the houses count from the rising sign.
 #[test]
 fn draws_a_birth_chart() {
-    let places = Place::starter();
-    let place = places.iter().find(|place| place.name == "Chennai");
+    let places = Places::starter();
+    let place = places.find(&["chennai".into()]).0;
+    let place = place.as_ref();
     let when = When { date: Date::new(2000, 1, 1).unwrap(), time: Some(12 * 60), place };
     let chart = answer_at("chart_with_houses", &when);
     for line in ["12:00 pm Indian time, Chennai", "Rising sign: Mina", "Sun: Dhanus (Sagittarius), house 10", "Moon: Tula", "Mars: Kumbha", "Mercury: Dhanus", "Jupiter: Mesha", "Venus: Vrishchika", "Saturn: Mesha (Aries), house 2, backwards", "Rahu: Karka", "Ketu: Makara"] {
@@ -95,4 +96,62 @@ fn refuses_what_is_not_plain_arithmetic() {
     assert!(Calculations::read(&FILE.replacen("\"v\": 1", "\"v\": 2", 1)).is_err());
     assert!(Calculations::read(&FILE.replacen("\"v\": 1", "\"v\": 1, \"code\": \"x\"", 1)).is_err());
     assert!(Calculations::read(&" ".repeat(300_000)).is_err());
+}
+
+#[test]
+fn finds_towns() {
+    let places = Places::starter();
+    let find = |text: &str| places.find(&text.to_lowercase().replace(',', "").split(' ').map(String::from).collect::<Vec<_>>()).0.map(|place| format!("{}, {}", place.label, place.state));
+    for (text, wanted) in [
+        ("born in Baripada", Some("Baripada, Odisha")),
+        ("Baripada, Orissa", Some("Baripada, Odisha")),
+        ("born in Udaipur", Some("Udaipur, Udaipur, Rajasthan")),
+        ("born in Udaipur, Tripura", Some("Udaipur, Tripura")),
+        ("born in New Delhi, Delhi", Some("New Delhi, Delhi")),
+        ("मेरा जन्म दिल्ली", Some("Delhi, Delhi")),
+        ("born in Nawatoli, Gumla, Jharkhand", Some("Nawatoli, Gumla, Jharkhand")),
+        ("born in Satna, Madhya Pradesh", Some("Satna, Madhya Pradesh")),
+        // There are many of them, so the app has to ask.
+        ("born in Rampur", None),
+        // A name without "in" or a state can be any word.
+        ("does pali say anything", None),
+        ("born in Odisha", None),
+    ] {
+        assert_eq!(find(text).as_deref(), wanted, "{text}");
+    }
+    let states = places.states();
+    assert_eq!(states.len(), 36);
+    // India lies between these lines, so a mixed-up north and east can't pass.
+    let mut count = 0;
+    for state in &states {
+        let towns = places.towns(state);
+        let mut labels = towns.all.clone();
+        labels.dedup();
+        assert_eq!(labels.len(), towns.all.len(), "{state} has a name twice");
+        assert!(towns.large.iter().all(|large| towns.all.contains(large)), "{state}");
+        for label in &towns.all {
+            let list: Vec<String> = format!("{label} {state}").to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|word| !word.is_empty()).map(String::from).collect();
+            let place = places.find(&list).0.unwrap();
+            assert_eq!((&place.label, &place.state), (label, state));
+            assert!((6 * 60..37 * 60).contains(&place.north) && (68 * 60..98 * 60).contains(&place.east), "{place:?}");
+            count += 1;
+        }
+    }
+    assert!(count > 7000);
+}
+
+#[test]
+fn knows_the_villages() {
+    let places = Places::starter();
+    let mut count = 0;
+    for state in places.states() {
+        let districts = places.districts(&state);
+        assert!(!districts.is_empty(), "{state}");
+        for district in &districts {
+            let villages = places.villages_of(&state, district);
+            assert!(!villages.is_empty() && villages.is_sorted(), "{district}, {state}");
+            count += villages.len();
+        }
+    }
+    assert!(count > 450_000, "{count}");
 }

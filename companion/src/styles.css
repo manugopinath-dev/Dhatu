@@ -55,7 +55,7 @@ dd { color: var(--soft); }
 article .problem { margin: 0; }
 progress { width: calc(100% - 2rem); margin: 0 1rem 0.5rem; accent-color: var(--gold); }
 
-footer { display: grid; gap: 0.5rem; padding: 0.5rem 1rem 0.9rem; }
+footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.5rem 1rem 0.9rem; }
 .subject { align-items: center; justify-content: space-between; }
 .languages { display: flex; gap: 0.4rem; }
 .languages button { min-height: 2.75rem; padding: 0.2rem 0.9rem; }
@@ -63,3 +63,12 @@ footer { display: grid; gap: 0.5rem; padding: 0.5rem 1rem 0.9rem; }
 form { display: flex; gap: 0.5rem; }
 form input { flex: 1; min-width: 0; font: inherit; color: inherit; padding: 0.6rem 1rem; min-height: 3rem; border-radius: 0.9rem; border: 1px solid var(--line); background: var(--card); }
 form input::placeholder { color: var(--soft); }
+
+/* Choices come first. "Other" stays in sight while they scroll, and opens the text field. */
+.next { display: flex; gap: 0.5rem; align-items: center; }
+.choices { flex: 1; min-width: 0; display: flex; gap: 0.5rem; overflow-x: auto; padding: 3px; scrollbar-width: none; }
+.choices button { max-width: 80%; }
+.choose { display: grid; gap: 0.75rem; }
+.choose > div { display: flex; gap: 0.5rem; }
+.choose label { display: grid; gap: 0.25rem; flex: 1; min-width: 0; }
+.choose select { width: 100%; min-height: 3rem; padding: 0.4rem 0.6rem; font: inherit; color: var(--text); background: var(--night); border: 1px solid var(--line); border-radius: 0.75rem; }

@@ -1,4 +1,5 @@
-import type { Line, Reply, Verse } from './api.ts'
+import type { Ask, Line, Reply, Verse } from './api.ts'
+import { Choose } from './Choose.tsx'
 
 export const LANGUAGES = [{ id: 'english', label: 'English' }, { id: 'hindi', label: 'हिन्दी' }, { id: 'tamil', label: 'தமிழ்' }] as const
 export type Language = (typeof LANGUAGES)[number]['id']
@@ -12,12 +13,6 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
         <>
           {reply.note && <p className="small">{reply.note}</p>}
           {reply.verses.map((verse) => <VerseCard key={`${verse.file} ${verse.id}`} verse={verse} language={language} />)}
-          {reply.verses.length === 1 && (
-            <div className="row">
-              <button type="button" className="quiet" onClick={() => onAsk('Previous verse')}>Previous verse</button>
-              <button type="button" className="quiet" onClick={() => onAsk('Next verse')}>Next verse</button>
-            </div>
-          )}
         </>
       )
     case 'meaning':
@@ -46,9 +41,14 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
     case 'everything':
       return <section className="card"><p>From now on I look in all books.</p></section>
     case 'calculation':
-      return <Calculation title={reply.title} worked={reply.worked} />
+      return (
+        <>
+          <Calculation title={reply.title} worked={reply.worked} />
+          {reply.form && <details className="card"><summary>Add the time and place of birth</summary><Choose form={reply.form} onAsk={onAsk} /></details>}
+        </>
+      )
     case 'problem':
-      return <section className="card"><p>{reply.message}</p></section>
+      return <section className="card"><p>{reply.message}</p>{reply.form && <Choose form={reply.form} onAsk={onAsk} />}</section>
     case 'command': {
       const { action, inputs } = reply.decision
       return (
@@ -60,13 +60,13 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
       )
     }
     case 'nothing':
-      return <section className="card"><p>The books on this phone have nothing on that. Try another word, or the name of a book.</p></section>
+      return <section className="card"><p>The books on this phone have nothing on that. Choose something below, or tap Other to try another word.</p></section>
     case 'noLibrary':
       return <section className="card"><p>That is a question for the library, and there are no books on this phone yet.</p><button type="button" onClick={onAdd}>Add books</button></section>
   }
 }
 
-function Asks({ asks, onAsk }: { asks: { does: string; ask: string }[]; onAsk: (text: string) => void }) {
+function Asks({ asks, onAsk }: { asks: Ask[]; onAsk: (text: string) => void }) {
   return <ul className="plain">{asks.map(({ does, ask }) => <li key={does}><button type="button" className="idea" onClick={() => onAsk(ask)}>{does}</button></li>)}</ul>
 }
 

@@ -344,6 +344,7 @@ dependencies = [
  "dhatu",
  "ed25519-dalek",
  "indexmap",
+ "miniz_oxide 0.8.9",
  "regex",
  "rusqlite",
  "serde",
