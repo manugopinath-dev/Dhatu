@@ -35,7 +35,8 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
               {reply.asks.length > 0 && (
                 <>
                   <p>I can also work these out:</p>
-                  <ul className="plain">{reply.asks.map(({ does, ask }) => <li key={ask}><button type="button" className="idea" onClick={() => onAsk(ask)}>{does}</button></li>)}</ul>
+                  <Asks asks={reply.asks.slice(0, 6)} onAsk={onAsk} />
+                  {reply.asks.length > 6 && <details><summary>{reply.asks.length - 6} more</summary><Asks asks={reply.asks.slice(6)} onAsk={onAsk} /></details>}
                 </>
               )}
             </>
@@ -65,6 +66,10 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
   }
 }
 
+function Asks({ asks, onAsk }: { asks: { does: string; ask: string }[]; onAsk: (text: string) => void }) {
+  return <ul className="plain">{asks.map(({ does, ask }) => <li key={does}><button type="button" className="idea" onClick={() => onAsk(ask)}>{does}</button></li>)}</ul>
+}
+
 function VerseCard({ verse, language }: { verse: Verse; language: Language }) {
   // A translation in another language is better than none.
   const shown = [language, 'english' as const, 'hindi' as const, 'tamil' as const].find((id) => verse[id])
@@ -90,11 +95,11 @@ function VerseCard({ verse, language }: { verse: Verse; language: Language }) {
   )
 }
 
-function Calculation({ title, worked }: { title: string; worked: { answer: string; note: string | null; lines: Line[] } }) {
+function Calculation({ title, worked }: { title: string; worked: { answer: string; by: string | null; note: string | null; lines: Line[] } }) {
   return (
     <section className="card">
       <p className="original">{worked.answer}</p>
-      <p className="small">Worked out as the {title} says.{worked.note && ` ${worked.note}`}</p>
+      <p className="small">{worked.by ?? `Worked out as the ${title} says.`}{worked.note && ` ${worked.note}`}</p>
       <details>
         <summary>How it got there, in {worked.lines.length} steps</summary>
         <ol className="steps">
@@ -103,7 +108,7 @@ function Calculation({ title, worked }: { title: string; worked: { answer: strin
               <p>{line.says}</p>
               {line.work && <p className="small">{line.work}</p>}
               {line.words.length > 0 && <p className="small">In words, last digits first: {line.words.map(([word, digits]) => `${word} ${digits}`).join(', ')}</p>}
-              <p><strong>{line.value}</strong></p>
+              {line.value && <p><strong>{line.value}</strong></p>}
               {line.original && <details><summary>{line.citation}</summary><p className="original">{line.original}</p></details>}
             </li>
           ))}

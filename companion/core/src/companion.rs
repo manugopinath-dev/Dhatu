@@ -1,7 +1,7 @@
 use dhatu::{decide, Action, Decision};
 use serde::Serialize;
 
-use crate::calculate::{Calculation, Calculations, Date, Worked};
+use crate::calculate::{clock, Calculation, Calculations, Date, Place, When, Worked};
 use crate::library::{Library, LibraryError, Meaning, Verse};
 use crate::parts::{Parts, Uses};
 use crate::question::{is_empty, number_of, understand, Question};
@@ -59,6 +59,7 @@ pub struct Companion {
     /// Today on this phone. Without it, a calculation needs a date.
     pub today: Option<Date>,
     calculations: Vec<Calculations>,
+    places: Vec<Place>,
     subjects: Vec<Subject>,
     /// What the conversation is about: a place in `subjects`.
     open: Option<usize>,
@@ -66,7 +67,7 @@ pub struct Companion {
 
 impl Companion {
     pub fn new(library: Library, parts: Option<Parts>) -> Self {
-        Self { library, parts, last: None, today: None, calculations: Calculations::starter(), subjects: Subject::starter(), open: None }
+        Self { library, parts, last: None, today: None, calculations: Calculations::starter(), places: Place::starter(), subjects: Subject::starter(), open: None }
     }
 
     pub fn say(&mut self, text: &str) -> Result<Reply, LibraryError> {
@@ -88,7 +89,7 @@ impl Companion {
         if let Some(reply) = self.switch(&list)? {
             return Ok(reply);
         }
-        if let Some(reply) = self.calculate(&list, &question)? {
+        if let Some(reply) = self.calculate(text, &question)? {
             return Ok(reply);
         }
         let library = &self.library;
@@ -151,7 +152,10 @@ impl Companion {
         for volume in self.library.volumes().filter(|volume| subject.has(&volume.file)) {
             books.push(OpenBook { title: volume.title()?, verses: volume.size()? });
         }
-        let asks = self.usable().filter(|all| subject.has(&all.book)).flat_map(|all| &all.tools).map(|tool| Ask { does: tool.does.clone(), ask: tool.ask.clone() }).collect();
+        let mut tools: Vec<_> = self.usable().filter(|all| subject.has(&all.book)).flat_map(|all| &all.tools).filter(|tool| tool.only.is_empty() || tool.only.contains(&subject.title)).collect();
+        // First what only this subject has.
+        tools.sort_by_key(|tool| tool.only.is_empty());
+        let asks = tools.iter().map(|tool| Ask { does: tool.does.clone(), ask: tool.ask.clone() }).collect();
         let reply = Reply::Subject { title: subject.title.clone(), note: subject.note.clone(), books, asks };
         if matches!(&reply, Reply::Subject { books, .. } if !books.is_empty()) {
             self.open = Some(at);
@@ -164,18 +168,24 @@ impl Companion {
         self.calculations.iter().filter(|all| self.library.volumes().any(|volume| volume.file == all.book))
     }
 
-    fn calculate(&self, list: &[String], question: &Question) -> Result<Option<Reply>, LibraryError> {
-        let found: Option<(&Calculations, &Calculation)> = self.usable().find_map(|all| Some((all, all.find(list)?)));
-        let Some((all, tool)) = found else { return Ok(None) };
+    fn calculate(&self, text: &str, question: &Question) -> Result<Option<Reply>, LibraryError> {
+        let (time, text) = clock(text);
+        let list = &words(&text)[..];
         let numbers: Vec<_> = list.iter().map(|word| number_of(word)).collect();
         let today = self.today.unwrap_or(Date { year: 2000, month: 1, day: 1 });
         let date = Date::find(list, &numbers, today);
+        let mut when = When { date: today, time: time.as_ref().and_then(|time| time.as_ref().ok()).copied(), place: self.places.iter().find(|place| place.is_in(list)) };
+        let found: Option<(&Calculations, &Calculation)> = self.usable().find_map(|all| Some((all, all.find(list, &when)?)));
+        let Some((all, tool)) = found else { return Ok(None) };
         let wants_number = date.is_some() || list.iter().any(|word| CALCULATE.contains(&word.as_str()));
         // "What does the Gita say about the moon" and "what does tithi mean" are for the verses and the dictionary.
         if !wants_number || matches!(question, Question::About { book: Some(_), .. } | Question::Numbered { .. }) {
             return Ok(None);
         }
-        let date = match date {
+        if let Some(Err(message)) = time {
+            return Ok(Some(Reply::Problem { message }));
+        }
+        when.date = match date {
             Some(Err(message)) => return Ok(Some(Reply::Problem { message })),
             Some(Ok(date)) => date,
             // "My sun sign" is about a birthday, never about today.
@@ -185,7 +195,11 @@ impl Companion {
             None if tool.date && self.today.is_none() => return Ok(Some(Reply::Problem { message: format!("Please say for which date, as in \"{}\".", tool.ask) })),
             None => today,
         };
-        let mut worked = match all.work(tool, date) {
+        if tool.needs.iter().any(|need| !when.has(need)) {
+            let needs = tool.needs.join(" and the ");
+            return Ok(Some(Reply::Problem { message: format!("Please add the {needs}, as in \"{}\". I know the larger cities of India.", tool.ask) }));
+        }
+        let mut worked = match all.work(tool, &when) {
             Ok(worked) => worked,
             Err(message) => return Ok(Some(Reply::Problem { message })),
         };

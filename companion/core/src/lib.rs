@@ -11,7 +11,7 @@ mod question;
 mod spelling;
 mod subject;
 
-pub use calculate::{Calculations, Date, Line, Worked};
+pub use calculate::{clock, Calculations, Date, Line, Place, When, Worked};
 pub use companion::{Ask, Companion, OpenBook, Reply};
 pub use library::{Library, LibraryError, Meaning, Verse, Volume};
 pub use parts::{Part, PartTool, Parts, Uses};

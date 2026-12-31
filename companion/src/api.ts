@@ -20,7 +20,7 @@ export type Reply =
   | { kind: 'verses'; verses: Verse[]; note?: string | null }
   | { kind: 'subject'; title: string; note: string | null; books: { title: string; verses: number }[]; asks: { does: string; ask: string }[] }
   | { kind: 'everything' }
-  | { kind: 'calculation'; title: string; worked: { answer: string; note: string | null; lines: Line[] } }
+  | { kind: 'calculation'; title: string; worked: { answer: string; by: string | null; note: string | null; lines: Line[] } }
   | { kind: 'problem'; message: string }
   | { kind: 'meaning'; meanings: { word: string; meaning: string }[] }
   | { kind: 'command'; decision: { action: 'call' | 'stop'; tool: string; inputs: Record<string, string> }; does: string; uses: 'camera' | 'microphone' | 'movement' | null }

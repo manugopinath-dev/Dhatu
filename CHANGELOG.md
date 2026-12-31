@@ -10,7 +10,10 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 - The start of a phone companion, in `companion/`: it answers questions in English, Hindi and Tamil with verses from a library on the phone, without a network or a model.
 - The companion knows six parts of an ESP32 board (camera, speaker, microphone, a strip of 16 LEDs, another board, a switch) and understands commands for them. It does not send them to a board yet.
 - "Do you know astrology?" turns the companion to the books of a subject, until you ask for all books. It knows astronomy, astrology, mathematics, Ayurveda, the Ramayana, the Gita, the Mahabharata and the Tirukkural.
-- The companion does calculations of the Suryasiddhanta: weekday, tithi, nakshatra, yoga, Sun and Moon signs, average places of three planets, the size of the Earth and the length of the Kali age. Every step shows its numbers and its verse.
+- The companion does 25 calculations of the Suryasiddhanta, and shows every step with its numbers and its verse. A step that isn't from the book says so.
+  - For astrology: birth chart with houses, rising sign, Sun sign (Indian and Western), Moon sign, first dasha and the panchang.
+  - For astronomy: true places of five planets with their backward motion, Rahu and Ketu, length of the day in a city, of the year and of the month, and the size of the Earth.
+- It reads a time and 79 Indian cities, as in "birth chart for 15 August 1947, 5:30 am in Chennai".
 - "Sunsign", "moonsign" and "birthstar" work as one word too. "What is my sunsign" without a date asks for the date of birth.
 
 ### Fixed

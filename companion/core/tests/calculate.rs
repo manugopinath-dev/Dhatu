@@ -1,16 +1,25 @@
-use companion_core::{Calculations, Date, Subject};
+use companion_core::{clock, Calculations, Date, Place, Subject, When};
 
 const FILE: &str = include_str!("../../calculations/suryasiddhanta.json");
 
 fn answer(tool: &str, date: Date) -> String {
+    answer_at(tool, &When { date, time: None, place: None })
+}
+
+fn answer_at(tool: &str, when: &When) -> String {
     let all = &Calculations::starter()[0];
-    all.work(all.tools.iter().find(|one| one.name == tool).unwrap(), date).unwrap().answer
+    all.work(all.tools.iter().find(|one| one.name == tool).unwrap(), when).unwrap().answer
 }
 
 #[test]
 fn reads_what_comes_with_the_app() {
     assert!(Subject::starter().iter().any(|subject| subject.has("ramayana-ba.dhatu") && !subject.has("ramayanasomething.dhatu")));
     assert_eq!(Calculations::starter().len(), 1);
+    let subjects = Subject::starter();
+    for tool in &Calculations::starter()[0].tools {
+        assert!(tool.only.iter().all(|only| subjects.iter().any(|subject| subject.title == *only)), "{}", tool.name);
+        assert!(tool.needs.iter().all(|need| ["time", "place"].contains(&need.as_str())), "{}", tool.name);
+    }
 }
 
 /// New and full moons from modern almanacs, at 6 in the morning in Ujjain. The book may be one tithi away.
@@ -32,6 +41,40 @@ fn agrees_with_the_sky() {
     assert!(answer("sun_sign", Date::new(2026, 1, 16).unwrap()).contains("Makara"));
 }
 
+/// The signs come from modern positions of the planets, and the houses count from the rising sign.
+#[test]
+fn draws_a_birth_chart() {
+    let places = Place::starter();
+    let place = places.iter().find(|place| place.name == "Chennai");
+    let when = When { date: Date::new(2000, 1, 1).unwrap(), time: Some(12 * 60), place };
+    let chart = answer_at("chart_with_houses", &when);
+    for line in ["12:00 pm Indian time, Chennai", "Rising sign: Mina", "Sun: Dhanus (Sagittarius), house 10", "Moon: Tula", "Mars: Kumbha", "Mercury: Dhanus", "Jupiter: Mesha", "Venus: Vrishchika", "Saturn: Mesha (Aries), house 2, backwards", "Rahu: Karka", "Ketu: Makara"] {
+        assert!(chart.contains(line), "{line} in {chart}");
+    }
+    let summer = When { date: Date::new(2026, 6, 21).unwrap(), time: None, place };
+    assert_eq!(answer_at("day_length", &summer), "On 21 June 2026 the day in Chennai lasts 12 hours and 47 minutes.");
+}
+
+#[test]
+fn reads_the_time_of_day() {
+    for (text, minutes, rest) in [
+        ("born 5:30 am in Madurai", Some(330), "born   in Madurai"),
+        ("5.45 p.m. on 3.4.1990", Some(1065), "  on 3.4.1990"),
+        ("12 am", Some(0), " "),
+        ("12:15 pm", Some(735), " "),
+        ("at 17:05", Some(1025), "at  "),
+        ("7:10 in the evening", Some(1150), "  in the evening"),
+        ("இரவு 12:20", Some(20), "இரவு  "),
+        ("on 3.4.1990", None, "on 3.4.1990"),
+    ] {
+        let (time, left) = clock(text);
+        assert_eq!((time.map(Result::unwrap), left.as_str()), (minutes, rest), "{text}");
+    }
+    for text in ["25:10", "13 pm", "5:75 am"] {
+        assert!(clock(text).0.unwrap().is_err(), "{text}");
+    }
+}
+
 #[test]
 fn knows_which_days_exist() {
     assert!(Date::new(2024, 2, 29).is_some());
@@ -51,5 +94,5 @@ fn refuses_what_is_not_plain_arithmetic() {
     }
     assert!(Calculations::read(&FILE.replacen("\"v\": 1", "\"v\": 2", 1)).is_err());
     assert!(Calculations::read(&FILE.replacen("\"v\": 1", "\"v\": 1, \"code\": \"x\"", 1)).is_err());
-    assert!(Calculations::read(&" ".repeat(70_000)).is_err());
+    assert!(Calculations::read(&" ".repeat(300_000)).is_err());
 }

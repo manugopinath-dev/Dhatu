@@ -4,11 +4,15 @@
 //! whole numbers, `+ - * / %` and four functions, and anything else is refused. Numbers that the book spells with words
 //! stay in those words, so a reader can check them.
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 
-const MAX_FILE: usize = 64_000;
+const MAX_FILE: usize = 200_000;
 const FUNCTIONS: [&str; 4] = ["sine", "arc", "abs", "sqrt"];
+/// Minutes that the clock of India is ahead of the Sun in Ujjain, where the book counts from.
+const UJJAIN: i64 = 27;
 /// The Julian day number of the first day of the Kali age, 18 February 3102 BCE. The book doesn't tie it to our calendar, scholars do.
 const KALI: i64 = 588_466;
 const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -37,8 +41,16 @@ pub struct Calculation {
     /// How to ask for it.
     pub ask: String,
     pub date: bool,
+    /// "time" and "place", when there is no answer without them.
+    #[serde(default)]
+    pub needs: Vec<String>,
+    /// The subjects that offer it. Without any, all do.
+    #[serde(default)]
+    pub only: Vec<String>,
     steps: Vec<Step>,
     answer: String,
+    /// Where the method is from, if not only from the book.
+    by: Option<String>,
     note: Option<String>,
 }
 
@@ -81,6 +93,7 @@ pub struct Line {
 #[derive(Clone, Debug, Serialize)]
 pub struct Worked {
     pub answer: String,
+    pub by: Option<String>,
     pub note: Option<String>,
     pub lines: Vec<Line>,
 }
@@ -90,6 +103,67 @@ pub struct Date {
     pub year: i64,
     pub month: i64,
     pub day: i64,
+}
+
+/// A city of India, in minutes of a circle north of the equator and east of Greenwich.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Place {
+    pub name: String,
+    words: Vec<String>,
+    north: i64,
+    east: i64,
+}
+
+impl Place {
+    pub fn starter() -> Vec<Self> {
+        serde_json::from_str(include_str!("../../places.json")).expect("a test checks the places in the app")
+    }
+
+    pub fn is_in(&self, list: &[String]) -> bool {
+        self.words.iter().any(|name| list.contains(name))
+    }
+}
+
+/// When and where, for a calculation.
+#[derive(Clone, Copy, Debug)]
+pub struct When<'a> {
+    pub date: Date,
+    /// Minutes since midnight on the clock of India.
+    pub time: Option<i64>,
+    pub place: Option<&'a Place>,
+}
+
+impl When<'_> {
+    pub fn has(&self, need: &str) -> bool {
+        match need {
+            "time" => self.time.is_some(),
+            "place" => self.place.is_some(),
+            _ => false,
+        }
+    }
+}
+
+static CLOCK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?\s?m\b\.?|\b(\d{1,2}):(\d{2})\b").unwrap());
+
+/// Takes the time of day out of a sentence, so that its numbers don't look like a date. An hour past the end of the day is an error.
+pub fn clock(text: &str) -> (Option<Result<i64, String>>, String) {
+    let Some(found) = CLOCK.captures(text) else { return (None, text.to_string()) };
+    let number = |at: usize| found.get(at).and_then(|part| part.as_str().parse::<i64>().ok());
+    let (hour, minute) = (number(1).or(number(4)).unwrap_or(24), number(2).or(number(5)).unwrap_or(0));
+    let half = found.get(3).map(|half| half.as_str().to_lowercase());
+    let is_said = |list: &[&str]| list.iter().any(|word| text.to_lowercase().contains(word));
+    let is_night = is_said(&["night", "रात", "இரவு"]);
+    let hour = match half.as_deref() {
+        Some(_) if !(1..=12).contains(&hour) => 24,
+        Some("p") => hour % 12 + 12,
+        Some(_) => hour % 12,
+        None if hour == 12 && is_night => 0,
+        None if hour < 12 && (is_said(&["evening", "afternoon", "शाम", "दोपहर", "மாலை"]) || (is_night && hour >= 6)) => hour + 12,
+        None => hour,
+    };
+    let time = if hour < 24 && minute < 60 { Ok(hour * 60 + minute) } else { Err("There is no such time. Write it as 5:30 am or 17:30.".into()) };
+    (Some(time), text.replace(&found[0], " "))
 }
 
 impl Date {
@@ -166,7 +240,8 @@ impl Calculations {
         }
         // Running each one finds unknown names and numbers that are too large.
         for tool in &all.tools {
-            all.work(tool, Date { year: 2000, month: 1, day: 1 }).map_err(|error| format!("{}: {error}", tool.name))?;
+            let place = Place { name: "Ujjain".into(), words: Vec::new(), north: 1391, east: 4546 };
+            all.work(tool, &When { date: Date { year: 2000, month: 1, day: 1 }, time: Some(720), place: Some(&place) }).map_err(|error| format!("{}: {error}", tool.name))?;
         }
         Ok(all)
     }
@@ -176,15 +251,16 @@ impl Calculations {
         vec![Self::read(include_str!("../../calculations/suryasiddhanta.json")).expect("a test checks the calculations in the app")]
     }
 
-    /// The calculation that a sentence asks for. More words win. "Sunsign" is the same as "sun sign".
-    pub fn find(&self, list: &[String]) -> Option<&Calculation> {
+    /// The calculation that a sentence asks for. More words win, and then one that has all it needs. "Sunsign" is the same as "sun sign".
+    pub fn find(&self, list: &[String], when: &When) -> Option<&Calculation> {
         let has = |need: &String| list.iter().any(|word| word == need || (!need.is_ascii() && word.starts_with(need.as_str())));
         let size = |tool: &Calculation| tool.asks.iter().filter(|need| !need.is_empty() && (need.iter().all(has) || list.contains(&need.concat()))).map(Vec::len).max();
         // On a tie the first one wins.
-        self.tools.iter().rev().filter_map(|tool| Some((size(tool)?, tool))).max_by_key(|(size, _)| *size).map(|(_, tool)| tool)
+        self.tools.iter().rev().filter_map(|tool| Some((size(tool)?, tool))).max_by_key(|(size, tool)| (*size, tool.needs.iter().all(|need| when.has(need)))).map(|(_, tool)| tool)
     }
 
-    pub fn work(&self, tool: &Calculation, date: Date) -> Result<Worked, String> {
+    pub fn work(&self, tool: &Calculation, when: &When) -> Result<Worked, String> {
+        let date = when.date;
         let mut steps = Vec::new();
         for step in &tool.steps {
             match step {
@@ -193,8 +269,17 @@ impl Calculations {
             }
         }
         let kali_days = date.number() - KALI;
-        let mut values = HashMap::from([("kali_days".to_string(), i128::from(kali_days))]);
-        let mut shown = HashMap::from([("date".to_string(), date.to_string()), ("kali_days".to_string(), grouped(kali_days.into()))]);
+        // Without a time it is 6 in the morning, as almanacs do.
+        let minute = when.time.map_or(360, |time| time - UJJAIN);
+        let time = when.time.map_or("6:00 am in Ujjain, because you gave none".into(), |time| {
+            format!("{}:{:02} {} Indian time", (time / 60 + 11) % 12 + 1, time % 60, if time < 720 { "am" } else { "pm" })
+        });
+        let mut values = HashMap::from([("kali_days".to_string(), i128::from(kali_days)), ("minute".to_string(), minute.into())]);
+        let mut shown = HashMap::from([("date".to_string(), date.to_string()), ("time".to_string(), time), ("kali_days".to_string(), grouped(kali_days.into())), ("minute".to_string(), minute.to_string())]);
+        if let Some(place) = when.place {
+            values.extend([("north".to_string(), place.north.into()), ("east".to_string(), place.east.into())]);
+            shown.insert("city".to_string(), place.name.clone());
+        }
         let mut lines = Vec::new();
         for step in steps {
             let (name, says, work, value, words, verse, kind) = match step {
@@ -222,7 +307,7 @@ impl Calculations {
             values.insert(name.clone(), value);
             shown.insert(name.clone(), text);
         }
-        Ok(Worked { answer: filled(&tool.answer, &shown), note: tool.note.clone(), lines })
+        Ok(Worked { answer: filled(&tool.answer, &shown), by: tool.by.clone(), note: tool.note.as_ref().map(|note| filled(note, &shown)), lines })
     }
 }
 

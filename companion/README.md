@@ -25,9 +25,15 @@ Each file in `calculations` holds what one book can work out, as a list of steps
 
 - A number that the book spells in words stays in those words: `["rada", "32"], ["arṇava", "4"]`. The last digits come first, as in Sanskrit.
 - Other steps are whole numbers with `+ - * / %`, `sine`, `arc`, `abs` and `sqrt`. There is no code, and anything else is refused.
-- Every step names its verse. The app calculates only when the book is on the phone.
+- Every step names its verse. If a step isn't from the book, `says` tells it, and `by` tells it next to the answer. The app calculates only when the book is on the phone.
+- A tool can use `minute`, the time since midnight in Ujjain. With `"needs": ["time", "place"]` it can use `north` and `east` too, and the app asks for what is missing. Cities are in `places.json`, and times are Indian time.
+- `only` lists the subjects that offer a tool. Without it, every subject with that book does.
 
-The first two chapters of the Suryasiddhanta are in the library. Over 3,000 days its tithi was the same as a modern calculation on 9 days of 10, and never more than one away.
+The first two chapters of the Suryasiddhanta are in the library. Compared with a modern calculation:
+
+- Over 3,000 days its tithi was the same on 9 days of 10, and never more than one away.
+- In 3,000 charts between 1930 and 2030, the rising sign and the Sun's sign were the same in 99 of 100, those of the five planets in 95 of 100, and Rahu's in 93. The turns of Mercury, Venus, Jupiter, Saturn and Rahu have the small corrections of later almanac-makers, because the book alone is up to 6 degrees off on average.
+- The Moon is up to about 4 degrees off, so a dasha is only a rough guide.
 
 ## Parts for a board
 
