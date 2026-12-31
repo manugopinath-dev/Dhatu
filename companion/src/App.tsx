@@ -5,7 +5,7 @@ import { Answer, LANGUAGES, type Language } from './Answer.tsx'
 
 type Entry = { id: number; text: string; reply: Reply | { kind: 'error'; message: string } | null }
 
-const IDEAS = ['What does the Kural say about friendship?', 'திருக்குறள் 391', 'What does yoga mean?', 'Turn on the kitchen light']
+const IDEAS = ['Do you know astrology?', 'What is the tithi today?', 'What does the Kural say about friendship?', 'திருக்குறள் 391', 'Turn on the kitchen light']
 const KEPT = 40
 
 /** The conversation stays on this phone. */
@@ -23,6 +23,7 @@ export function App() {
   const [entries, setEntries] = useState<Entry[]>(() => saved<Entry[]>('entries', []).filter(({ reply }) => reply))
   const [language, setLanguage] = useState<Language>(() => saved<Language>('language', 'english'))
   const [text, setText] = useState('')
+  const [subject, setSubject] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [isAbout, setIsAbout] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -41,7 +42,7 @@ export function App() {
     const id = Date.now()
     setText('')
     setEntries((list) => [...list, { id, text: asked, reply: null }])
-    const reply = await say(asked).catch((error) => ({ kind: 'error' as const, message: String(error) }))
+    const reply = await say(asked).then((said) => { setSubject(said.subject); return said.reply }, (error) => ({ kind: 'error' as const, message: String(error) }))
     setEntries((list) => list.map((entry) => (entry.id === id ? { ...entry, reply } : entry)))
   }
 
@@ -112,6 +113,7 @@ export function App() {
       </main>
 
       <footer>
+        {subject && <div className="row subject"><span>Looking in: {subject}</span><button type="button" className="quiet" onClick={() => void ask('All books')}>Use all books</button></div>}
         <div className="languages" role="group" aria-label="Show translations in">
           {LANGUAGES.map(({ id, label }) => <button key={id} type="button" aria-pressed={language === id} onClick={() => setLanguage(id)}>{label}</button>)}
         </div>

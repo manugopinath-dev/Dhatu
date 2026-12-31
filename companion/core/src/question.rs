@@ -126,12 +126,16 @@ fn with_digits(list: &[String]) -> Vec<String> {
 }
 
 /// The number at the start of a word: 10 in "10th", "१०वां" and "10வது".
-fn number_of(word: &str) -> Option<u32> {
+pub(crate) fn number_of(word: &str) -> Option<u32> {
     let digits: String = word.chars().map_while(|c| {
         let zero = [0x30, 0x966, 0xbe6].into_iter().find(|zero| (*zero..zero + 10).contains(&(c as u32)))?;
         char::from_digit(c as u32 - zero, 10)
     }).collect();
     digits.parse().ok()
+}
+
+pub(crate) fn is_empty(word: &str) -> bool {
+    EMPTY.split_whitespace().any(|empty| empty == word)
 }
 
 /// Reads a question in English, Hindi or Tamil. `is_sure` says that it can only be meant for the library.
@@ -144,7 +148,7 @@ pub fn understand(text: &str) -> (Question, bool) {
     }
     let topic: Vec<String> = list
         .iter()
-        .filter(|word| !EMPTY.split_whitespace().any(|empty| empty == *word) && book_of(word).is_none() && !BOOK_HELPERS.contains(&word.as_str()))
+        .filter(|word| !is_empty(word) && book_of(word).is_none() && !BOOK_HELPERS.contains(&word.as_str()))
         .cloned()
         .collect();
 

@@ -41,6 +41,9 @@ button.quiet, .languages button { background: transparent; border-color: var(--l
 .original { font-size: 1.15rem; line-height: 1.7; white-space: pre-line; color: #fde9b8; }
 .small { font-size: 0.875rem; color: var(--soft); }
 .citation { font-size: 0.875rem; color: var(--gold); }
+ul.plain { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.steps { margin: 0; padding-left: 1.5rem; display: grid; gap: 1rem; }
+.steps li::marker { color: var(--gold); }
 summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--soft); }
 summary::before { content: '+'; width: 1.25rem; color: var(--gold); }
 [open] > summary::before { content: '−'; }
@@ -53,6 +56,7 @@ article .problem { margin: 0; }
 progress { width: calc(100% - 2rem); margin: 0 1rem 0.5rem; accent-color: var(--gold); }
 
 footer { display: grid; gap: 0.5rem; padding: 0.5rem 1rem 0.9rem; }
+.subject { align-items: center; justify-content: space-between; }
 .languages { display: flex; gap: 0.4rem; }
 .languages button { min-height: 2.75rem; padding: 0.2rem 0.9rem; }
 .languages button[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }

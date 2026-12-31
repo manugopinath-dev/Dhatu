@@ -1,4 +1,4 @@
-import type { Reply, Verse } from './api.ts'
+import type { Line, Reply, Verse } from './api.ts'
 
 export const LANGUAGES = [{ id: 'english', label: 'English' }, { id: 'hindi', label: 'हिन्दी' }, { id: 'tamil', label: 'தமிழ்' }] as const
 export type Language = (typeof LANGUAGES)[number]['id']
@@ -10,6 +10,7 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
     case 'verses':
       return (
         <>
+          {reply.note && <p className="small">{reply.note}</p>}
           {reply.verses.map((verse) => <VerseCard key={`${verse.file} ${verse.id}`} verse={verse} language={language} />)}
           {reply.verses.length === 1 && (
             <div className="row">
@@ -21,6 +22,33 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
       )
     case 'meaning':
       return <>{reply.meanings.map(({ word, meaning }) => <Meaning key={word + meaning} word={word} meaning={meaning} />)}</>
+    case 'subject':
+      return (
+        <section className="card">
+          {reply.books.length === 0 ? (
+            <><p>There is no book about {reply.title} on this phone yet.</p><button type="button" onClick={onAdd}>Add books</button></>
+          ) : (
+            <>
+              <p>Yes. From now on I look in {reply.books.length === 1 ? 'this book' : 'these books'} for {reply.title}:</p>
+              <ul className="plain">{reply.books.map(({ title, verses }) => <li key={title}>{title} <span className="small">{verses.toLocaleString()} verses</span></li>)}</ul>
+              {reply.note && <p className="small">{reply.note}</p>}
+              {reply.asks.length > 0 && (
+                <>
+                  <p>I can also work these out:</p>
+                  <Asks asks={reply.asks.slice(0, 6)} onAsk={onAsk} />
+                  {reply.asks.length > 6 && <details><summary>{reply.asks.length - 6} more</summary><Asks asks={reply.asks.slice(6)} onAsk={onAsk} /></details>}
+                </>
+              )}
+            </>
+          )}
+        </section>
+      )
+    case 'everything':
+      return <section className="card"><p>From now on I look in all books.</p></section>
+    case 'calculation':
+      return <Calculation title={reply.title} worked={reply.worked} />
+    case 'problem':
+      return <section className="card"><p>{reply.message}</p></section>
     case 'command': {
       const { action, inputs } = reply.decision
       return (
@@ -36,6 +64,10 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
     case 'noLibrary':
       return <section className="card"><p>That is a question for the library, and there are no books on this phone yet.</p><button type="button" onClick={onAdd}>Add books</button></section>
   }
+}
+
+function Asks({ asks, onAsk }: { asks: { does: string; ask: string }[]; onAsk: (text: string) => void }) {
+  return <ul className="plain">{asks.map(({ does, ask }) => <li key={does}><button type="button" className="idea" onClick={() => onAsk(ask)}>{does}</button></li>)}</ul>
 }
 
 function VerseCard({ verse, language }: { verse: Verse; language: Language }) {
@@ -59,6 +91,29 @@ function VerseCard({ verse, language }: { verse: Verse; language: Language }) {
         </details>
       )}
       <p className="citation">{verse.citation}</p>
+    </section>
+  )
+}
+
+function Calculation({ title, worked }: { title: string; worked: { answer: string; by: string | null; note: string | null; lines: Line[] } }) {
+  return (
+    <section className="card">
+      <p className="original">{worked.answer}</p>
+      <p className="small">{worked.by ?? `Worked out as the ${title} says.`}{worked.note && ` ${worked.note}`}</p>
+      <details>
+        <summary>How it got there, in {worked.lines.length} steps</summary>
+        <ol className="steps">
+          {worked.lines.map((line, i) => (
+            <li key={i}>
+              <p>{line.says}</p>
+              {line.work && <p className="small">{line.work}</p>}
+              {line.words.length > 0 && <p className="small">In words, last digits first: {line.words.map(([word, digits]) => `${word} ${digits}`).join(', ')}</p>}
+              {line.value && <p><strong>{line.value}</strong></p>}
+              {line.original && <details><summary>{line.citation}</summary><p className="original">{line.original}</p></details>}
+            </li>
+          ))}
+        </ol>
+      </details>
     </section>
   )
 }

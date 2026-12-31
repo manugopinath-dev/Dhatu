@@ -1,5 +1,5 @@
 //! A tiny library with the same layout as the real one.
-use companion_core::{Companion, Library, Parts, LibraryError, Reply};
+use companion_core::{Companion, Date, Library, Parts, LibraryError, Reply};
 use rusqlite::Connection;
 
 const TINY: &str = "
@@ -39,7 +39,7 @@ fn companion(name: &str, changes: &[&str]) -> Result<Companion, LibraryError> {
 
 fn verses(companion: &mut Companion, text: &str) -> Vec<i64> {
     match companion.say(text).unwrap() {
-        Reply::Verses { verses } => verses.iter().map(|verse| verse.id).collect(),
+        Reply::Verses { verses, .. } => verses.iter().map(|verse| verse.id).collect(),
         other => panic!("{text}: {other:?}"),
     }
 }
@@ -47,7 +47,7 @@ fn verses(companion: &mut Companion, text: &str) -> Vec<i64> {
 #[test]
 fn answers_with_verses_and_their_source() {
     let mut companion = companion("answers", &[""]).unwrap();
-    let Reply::Verses { verses: found } = companion.say("Gita 2.47").unwrap() else { panic!() };
+    let Reply::Verses { verses: found, .. } = companion.say("Gita 2.47").unwrap() else { panic!() };
     assert_eq!(found[0].citation, "Mahābhārata: MBh, 6, BhaGī 2, verse 47");
     assert_eq!(found[0].translated_by.as_deref(), Some("a model"));
     assert_eq!(verses(&mut companion, "next verse"), [2]);
@@ -67,7 +67,7 @@ fn searches_several_files_and_shows_a_verse_once() {
     let mut companion = companion("several", &["", more]).unwrap();
     assert_eq!(verses(&mut companion, "What does the Gita say about anger?"), [3]);
     assert_eq!(verses(&mut companion, "kural 391"), [4]);
-    let Reply::Verses { verses: found } = companion.say("what do the books say about yogasthah").unwrap() else { panic!() };
+    let Reply::Verses { verses: found, .. } = companion.say("what do the books say about yogasthah").unwrap() else { panic!() };
     let citations: Vec<_> = found.iter().map(|verse| verse.citation.as_str()).collect();
     assert!(citations.contains(&"Mahābhārata: MBh, 6, BhaGī 2, verse 48"), "{citations:?}");
     assert!(citations.contains(&"Mahābhārata: MBh, 6, BhaGī 2, passage 3 (no verse number in the source)"), "{citations:?}");
@@ -87,7 +87,7 @@ fn every_book_has_its_turn_and_its_name() {
     let (yoga, katha) = (untranslated("Yogasūtra", "yoga"), untranslated("Kaṭhopaniṣad", "katha"));
     let mut companion = companion("turns", &[kural, &yoga, &katha]).unwrap();
     let mut books = |text: &str| -> Vec<String> {
-        let Reply::Verses { verses } = companion.say(text).unwrap() else { panic!("{text}") };
+        let Reply::Verses { verses, .. } = companion.say(text).unwrap() else { panic!("{text}") };
         verses.into_iter().map(|verse| verse.original).collect()
     };
     let all = books("What is said about death?");
@@ -116,4 +116,78 @@ fn refuses_files_it_cannot_read() {
     assert!(companion("layout", &["INSERT INTO info VALUES('layout', '1');"]).is_ok());
     assert!(matches!(companion("newer", &["INSERT INTO info VALUES('layout', '2');"]), Err(LibraryError::OtherLayout(_))));
     assert!(matches!(companion("broken", &["DROP TABLE word;"]), Err(LibraryError::NotALibrary)));
+}
+
+/// Subjects and calculations go by the name of the file.
+fn shelf(name: &str, files: &[(&str, &str)]) -> Companion {
+    let folder = std::env::temp_dir().join(format!("companion-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut library = Library::default();
+    for (file, changes) in files {
+        let path = folder.join(file);
+        Connection::open(&path).unwrap().execute_batch(&format!("{TINY}{changes}")).unwrap();
+        library.add(&path).unwrap();
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+    Companion::new(library, None)
+}
+
+#[test]
+fn opens_a_subject_and_stays_with_it() {
+    let astrology = "UPDATE text SET name = 'Ṭikanikayātrā' WHERE id = 1; UPDATE verse SET n = n + 1000;";
+    let mut companion = shelf("subjects", &[("tikanikayatra.dhatu", astrology), ("other.dhatu", "")]);
+    let files = |companion: &mut Companion, text: &str| -> Vec<String> {
+        let Reply::Verses { verses, .. } = companion.say(text).unwrap() else { panic!("{text}") };
+        verses.into_iter().map(|verse| verse.file).collect()
+    };
+    assert!(files(&mut companion, "what is said about anger").contains(&"other.dhatu".into()));
+    // Once, without a switch.
+    assert!(files(&mut companion, "what does astrology say about anger").iter().all(|file| file == "tikanikayatra.dhatu"));
+    assert_eq!(companion.subject(), None);
+    for text in ["Do you know astrology?", "switch to astrology", "क्या आप ज्योतिष जानते हैं", "ஜோதிடம் தெரியுமா"] {
+        let Reply::Subject { title, books, note, .. } = companion.say(text).unwrap() else { panic!("{text}") };
+        assert_eq!((title.as_str(), books.len(), note.is_some()), ("Astrology", 1, true), "{text}");
+    }
+    assert!(files(&mut companion, "what is said about anger").iter().all(|file| file == "tikanikayatra.dhatu"));
+    // A book that isn't on the phone changes nothing.
+    assert!(matches!(companion.say("do you know ayurveda").unwrap(), Reply::Subject { books, .. } if books.is_empty()));
+    assert_eq!(companion.subject(), Some("Astrology"));
+    assert!(matches!(companion.say("all books").unwrap(), Reply::Everything));
+    assert!(files(&mut companion, "what is said about anger").contains(&"other.dhatu".into()));
+}
+
+#[test]
+fn works_out_what_the_book_tells() {
+    let book = "UPDATE chapter SET name = 'SūrSiddh, 1' WHERE id = 1; UPDATE verse SET n = 59, original = 'yojanāni śatāny aṣṭau' WHERE id = 1;";
+    let mut companion = shelf("works", &[("suryasiddhanta.dhatu", book)]);
+    let Reply::Calculation { worked, .. } = companion.say("How big is the Earth?").unwrap() else { panic!() };
+    assert_eq!(worked.answer, "The Earth is 5,059 yojanas around.");
+    assert_eq!(worked.lines[0].original.as_deref(), Some("yojanāni śatāny aṣṭau"));
+    assert!(matches!(companion.say("calculate the tithi").unwrap(), Reply::Problem { .. }), "it doesn't know today");
+    companion.today = Date::read("2026-12-31");
+    for (text, answer) in [
+        ("what is the tithi today", "On 31 December 2026 the tithi is Krishna Ashtami."),
+        ("calculate the weekday of 15 August 1947", "15 August 1947 is a Friday."),
+        ("which weekday was 15/8/1947", "15 August 1947 is a Friday."),
+        ("which weekday is tomorrow", "1 January 2027 is a Friday."),
+        ("My dateof birth is 20th Feb 1990, what is my sunsign", "On 20 February 1990 the Sun is in Kumbha (Aquarius). That is the Indian sign. The Western sign is Pisces."),
+        ("my birthday is Feb 20th, 1990. what is my sun sign", "On 20 February 1990 the Sun is in Kumbha (Aquarius). That is the Indian sign. The Western sign is Pisces."),
+        ("இன்று நட்சத்திரம் என்ன", "On 31 December 2026 the Moon is in Hasta."),
+    ] {
+        let Reply::Calculation { worked, .. } = companion.say(text).unwrap() else { panic!("{text}") };
+        assert_eq!(worked.answer, answer, "{text}");
+    }
+    assert!(matches!(companion.say("what is my sunsign").unwrap(), Reply::Problem { .. }), "today is not the birthday");
+    assert!(matches!(companion.say("nakshatra on 31 February 2020").unwrap(), Reply::Problem { .. }));
+    assert!(!matches!(companion.say("what do the books say about the earth's size").unwrap(), Reply::Calculation { .. }));
+    let Reply::Calculation { worked, .. } = companion.say("my horoscope, born 20/2/1990 at 5:30 am in Madurai").unwrap() else { panic!() };
+    assert!(worked.answer.starts_with("20 February 1990, 5:30 am Indian time, Madurai\nRising sign: "), "{}", worked.answer);
+    let Reply::Calculation { worked, .. } = companion.say("my birth chart 20 Feb 1990").unwrap() else { panic!() };
+    assert!(!worked.answer.contains("Rising"), "there is no time and no place");
+    for text in ["my lagna for 20 Feb 1990", "my lagna for 20 Feb 1990 at 5 am", "nakshatra on 20 Feb 1990 at 27:10"] {
+        assert!(matches!(companion.say(text).unwrap(), Reply::Problem { .. }), "{text}");
+    }
+    // Without the book there is no source, so there is no number.
+    assert!(!matches!(shelf("none", &[("other.dhatu", "")]).say("How big is the Earth?").unwrap(), Reply::Calculation { .. }));
 }
