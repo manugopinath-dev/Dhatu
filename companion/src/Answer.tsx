@@ -44,7 +44,7 @@ export function Answer({ reply, language, onAsk, onAdd }: Props) {
       return (
         <>
           <Calculation title={reply.title} worked={reply.worked} />
-          {reply.form && <details className="card"><summary>Add the time and city of birth</summary><Choose form={reply.form} onAsk={onAsk} /></details>}
+          {reply.form && <details className="card"><summary>Add the time and place of birth</summary><Choose form={reply.form} onAsk={onAsk} /></details>}
         </>
       )
     case 'problem':

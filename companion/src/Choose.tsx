@@ -1,19 +1,28 @@
-import { useState } from 'react'
-import type { Form } from './api.ts'
+import { useEffect, useState } from 'react'
+import { townsOf, type Form, type Towns } from './api.ts'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const FIRST_YEAR = 1900
 const two = (number: number) => String(number).padStart(2, '0')
 const count = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
-/** Asks for a date, a time and a city with lists, so that nobody has to type them. */
+/** Asks for a date, a time and a town with lists, so that nobody has to type them. */
 export function Choose({ form, onAsk }: { form: Form; onAsk: (text: string) => void }) {
   const [year, setYear] = useState(form.date ? String(form.date[0]) : '')
   const [month, setMonth] = useState(form.date ? String(form.date[1]) : '')
   const [day, setDay] = useState(form.date ? String(form.date[2]) : '')
   const [hour, setHour] = useState(form.time === null ? '' : String(Math.floor(form.time / 60)))
   const [minute, setMinute] = useState(form.time === null ? '0' : String(form.time % 60))
-  const [place, setPlace] = useState(form.place ?? '')
+  const [state, setState] = useState(form.place?.[0] ?? '')
+  const [town, setTown] = useState(form.place?.[1] ?? '')
+  const [towns, setTowns] = useState<Towns | null>(null)
+
+  useEffect(() => {
+    let isOld = false
+    setTowns(null)
+    if (state) void townsOf(state).then((found) => { if (!isOld) setTowns(found) })
+    return () => { isOld = true }
+  }, [state])
 
   const years = count(FIRST_YEAR, new Date().getFullYear()).reverse()
   // A question can have a year that isn't in the list.
@@ -21,14 +30,14 @@ export function Choose({ form, onAsk }: { form: Form; onAsk: (text: string) => v
   // Without a year, 29 February stays possible.
   const days = month ? new Date(Number(year) || 2000, Number(month), 0).getDate() : 31
   const isDate = year && month && day && Number(day) <= days
-  const isReady = isDate && (hour || !form.needs.includes('time')) && (place || !form.needs.includes('place'))
+  const isReady = isDate && (hour || !form.needs.includes('time')) && (town || (!state && !form.needs.includes('place')))
   const unsure = (need: string) => (form.needs.includes(need) ? 'Choose' : 'Not sure')
   const clock = (value: number) => `${(value + 11) % 12 + 1} ${value < 12 ? 'am' : 'pm'}`
 
   const send = () => {
     const at = Number(hour)
     const time = hour && `${(at + 11) % 12 + 1}:${two(Number(minute))} ${at < 12 ? 'am' : 'pm'}`
-    onAsk(`${form.does}: ${[`${day} ${MONTHS[Number(month) - 1]} ${year}`, time, place].filter(Boolean).join(', ')}`)
+    onAsk(`${form.does}: ${[`${day} ${MONTHS[Number(month) - 1]} ${year}`, time, town && `${town}, ${state}`].filter(Boolean).join(', ')}`)
   }
 
   return (
@@ -45,7 +54,19 @@ export function Choose({ form, onAsk }: { form: Form; onAsk: (text: string) => v
         </div>
       )}
       {form.takes.includes('place') && (
-        <Pick label="City, or the nearest one" value={place} onPick={setPlace} empty={unsure('place')} options={[...form.places].sort().map((name) => [name, name])} />
+        <>
+          <Pick label="State" value={state} onPick={(next) => { setState(next); setTown('') }} empty={unsure('place')} options={form.states.map((name) => [name, name])} />
+          {state && (
+            <label>
+              <span className="small">Town, or the nearest one</span>
+              <select value={towns ? town : ''} disabled={!towns} onChange={(event) => setTown(event.target.value)}>
+                <option value="">Choose</option>
+                {towns && towns.large.length > 0 && <optgroup label="Large cities">{towns.large.map((name) => <option key={name}>{name}</option>)}</optgroup>}
+                {towns && <optgroup label="All towns">{towns.all.filter((name) => !towns.large.includes(name)).map((name) => <option key={name}>{name}</option>)}</optgroup>}
+              </select>
+            </label>
+          )}
+        </>
       )}
       <button type="button" disabled={!isReady} onClick={send}>Show the answer</button>
     </div>

@@ -17,7 +17,8 @@ export type Verse = {
 /** One step of a calculation, with the verse it comes from. */
 export type Line = { says: string; work: string; value: string; words: [string, string][]; citation: string | null; original: string | null }
 /** What people can choose instead of typing. */
-export type Form = { does: string; date: [number, number, number] | null; time: number | null; place: string | null; needs: string[]; takes: string[]; places: string[] }
+export type Form = { does: string; date: [number, number, number] | null; time: number | null; place: [state: string, town: string] | null; needs: string[]; takes: string[]; states: string[] }
+export type Towns = { large: string[]; all: string[] }
 export type Ask = { does: string; ask: string }
 export type Reply =
   | { kind: 'verses'; verses: Verse[]; note?: string | null }
@@ -33,6 +34,7 @@ export type Reply =
 export type Shelf = { books: { file: string; title: string; verses: number }[]; credits: [string, string][] }
 
 export const shelf = () => invoke<Shelf>('shelf')
+export const townsOf = (state: string) => invoke<Towns>('towns', { state })
 export const removeBook = (name: string) => invoke<Shelf>('remove_book', { name })
 /** The answer, and what the conversation is about from now on. */
 export const say = (text: string) => {

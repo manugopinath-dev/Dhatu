@@ -5,7 +5,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-use companion_core::{Companion, Date, Library, LibraryError, Parts, Reply};
+use companion_core::{Companion, Date, Library, LibraryError, Parts, Reply, Towns, CREDIT};
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
@@ -65,7 +65,14 @@ fn shelf_of(library: &Library) -> Result<Shelf, LibraryError> {
             }
         }
     }
+    shelf.credits.push(("towns".into(), CREDIT.into()));
     Ok(shelf)
+}
+
+/// The towns of a state to choose from.
+#[tauri::command(async)]
+fn towns(talk: State<Talk>, state: String) -> Towns {
+    talk.lock().towns(&state)
 }
 
 #[tauri::command(async)]
@@ -166,7 +173,7 @@ pub fn run() {
             app.manage(Talk(Mutex::new(Companion::new(open_all(app.handle())?, Some(Parts::starter())))));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![shelf, say, add_piece, finish_book, remove_book])
+        .invoke_handler(tauri::generate_handler![shelf, say, towns, add_piece, finish_book, remove_book])
         .run(tauri::generate_context!())
         .expect("the app could not start");
 }

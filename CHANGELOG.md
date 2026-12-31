@@ -13,9 +13,9 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 - The companion does 25 calculations of the Suryasiddhanta, and shows every step with its numbers and its verse. A step that isn't from the book says so.
   - For astrology: birth chart with houses, rising sign, Sun sign (Indian and Western), Moon sign, first dasha and the panchang.
   - For astronomy: true places of five planets with their backward motion, Rahu and Ketu, length of the day in a city, of the year and of the month, and the size of the Earth.
-- It reads a time and 79 Indian cities, as in "birth chart for 15 August 1947, 5:30 am in Chennai".
+- It reads a time and about 7,000 Indian towns (from [GeoNames](https://www.geonames.org), CC BY 4.0), as in "birth chart for 15 August 1947, 5:30 am in Chennai".
 - "Sunsign", "moonsign" and "birthstar" work as one word too. "What is my sunsign" without a date asks for the date of birth.
-- The companion offers choices after every answer, and lists for the date, time and city of a birth. "Other" opens the text field.
+- The companion offers choices after every answer, and lists for the date, time, state and town of a birth. "Other" opens the text field.
 
 ### Fixed
 

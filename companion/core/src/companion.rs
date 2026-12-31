@@ -1,9 +1,10 @@
 use dhatu::{decide, Action, Decision};
 use serde::Serialize;
 
-use crate::calculate::{clock, Calculation, Calculations, Date, Place, When, Worked};
+use crate::calculate::{clock, Calculation, Calculations, Date, When, Worked};
 use crate::library::{Library, LibraryError, Meaning, Verse};
 use crate::parts::{Parts, Uses};
+use crate::place::{Places, Towns};
 use crate::question::{is_empty, number_of, understand, Question};
 use crate::spelling::words;
 use crate::subject::Subject;
@@ -65,12 +66,14 @@ pub struct Form {
     pub date: Option<[i64; 3]>,
     /// Minutes since midnight.
     pub time: Option<i64>,
-    pub place: Option<String>,
+    /// The state and the town, as in the lists.
+    pub place: Option<[String; 2]>,
     /// "time" and "place", when there is no answer without them.
     pub needs: Vec<String>,
     /// "time" and "place", when they make the answer better.
     pub takes: Vec<String>,
-    pub places: Vec<String>,
+    /// The states to choose from. `Companion::towns` has the towns of one.
+    pub states: Vec<String>,
 }
 
 /// Holds one conversation.
@@ -83,7 +86,7 @@ pub struct Companion {
     /// Today on this phone. Without it, a calculation needs a date.
     pub today: Option<Date>,
     calculations: Vec<Calculations>,
-    places: Vec<Place>,
+    places: Places,
     subjects: Vec<Subject>,
     /// What the conversation is about: a place in `subjects`.
     open: Option<usize>,
@@ -91,7 +94,7 @@ pub struct Companion {
 
 impl Companion {
     pub fn new(library: Library, parts: Option<Parts>) -> Self {
-        Self { library, parts, last: None, today: None, calculations: Calculations::starter(), places: Place::starter(), subjects: Subject::starter(), open: None }
+        Self { library, parts, last: None, today: None, calculations: Calculations::starter(), places: Places::starter(), subjects: Subject::starter(), open: None }
     }
 
     pub fn say(&mut self, text: &str) -> Result<Reply, LibraryError> {
@@ -136,6 +139,10 @@ impl Companion {
         self.last = Some(first.clone());
         let note = self.subjects.iter().filter(|subject| verses.iter().any(|verse| subject.has(&verse.file))).find_map(|subject| subject.note.clone());
         Ok(Reply::Verses { verses, note })
+    }
+
+    pub fn towns(&self, state: &str) -> Towns {
+        self.places.towns(state)
     }
 
     /// The title of what the conversation is about.
@@ -206,11 +213,15 @@ impl Companion {
 
     fn calculate(&self, text: &str, question: &Question) -> Result<Option<Reply>, LibraryError> {
         let (time, text) = clock(text);
-        let list = &words(&text)[..];
+        // The name of a town can have any word in it, so it doesn't count for the rest.
+        let (place, list) = self.places.find(&words(&text));
+        let list = &list[..];
+        // Kurali is a town, and not the Kural.
+        let question = if place.is_some() { &understand(&list.join(" ")).0 } else { question };
         let numbers: Vec<_> = list.iter().map(|word| number_of(word)).collect();
         let today = self.today.unwrap_or(Date { year: 2000, month: 1, day: 1 });
         let date = Date::find(list, &numbers, today);
-        let mut when = When { date: today, time: time.as_ref().and_then(|time| time.as_ref().ok()).copied(), place: self.places.iter().find(|place| place.is_in(list)) };
+        let mut when = When { date: today, time: time.as_ref().and_then(|time| time.as_ref().ok()).copied(), place };
         let is_own_chart = self.is_own_chart(list, date.is_some());
         let mut found: Option<(&Calculations, &Calculation)> = self.usable().find_map(|all| Some((all, all.find(list, &when)?)));
         if found.is_none() && is_own_chart {
@@ -240,7 +251,7 @@ impl Companion {
         if tool.needs.iter().any(|need| !when.has(need)) {
             let needs = tool.needs.join(" and the ");
             let date = (tool.only.iter().all(|only| only != ASTROLOGY) || known.is_some()).then_some(when.date);
-            return Ok(Some(Reply::Problem { message: format!("This needs the {needs}. I know the larger cities of India."), form: Some(self.form(tool, date, &when)) }));
+            return Ok(Some(Reply::Problem { message: format!("This needs the {needs}. I know the towns of India."), form: Some(self.form(tool, date, &when)) }));
         }
         let mut worked = match all.work(tool, &when) {
             Ok(worked) => worked,
@@ -265,15 +276,15 @@ impl Companion {
 
     fn form(&self, tool: &Calculation, date: Option<Date>, when: &When) -> Form {
         let takes = if tool.only.iter().any(|only| only == ASTROLOGY) { vec!["time".into(), "place".into()] } else { tool.needs.clone() };
-        let places = if takes.iter().any(|take| take == "place") { self.places.iter().map(|place| place.name.clone()).collect() } else { Vec::new() };
+        let states = if takes.iter().any(|take| take == "place") { self.places.states() } else { Vec::new() };
         Form {
             does: tool.does.clone(),
             date: date.map(|date| [date.year, date.month, date.day]),
             time: when.time,
-            place: when.place.map(|place| place.name.clone()),
+            place: when.place.map(|place| [place.state.clone(), place.label.clone()]),
             needs: tool.needs.clone(),
             takes,
-            places,
+            states,
         }
     }
 }

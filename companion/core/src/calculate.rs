@@ -9,6 +9,8 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
+use crate::place::Place;
+
 const MAX_FILE: usize = 200_000;
 const FUNCTIONS: [&str; 4] = ["sine", "arc", "abs", "sqrt"];
 /// Minutes that the clock of India is ahead of the Sun in Ujjain, where the book counts from.
@@ -105,26 +107,6 @@ pub struct Date {
     pub day: i64,
 }
 
-/// A city of India, in minutes of a circle north of the equator and east of Greenwich.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Place {
-    pub name: String,
-    words: Vec<String>,
-    north: i64,
-    east: i64,
-}
-
-impl Place {
-    pub fn starter() -> Vec<Self> {
-        serde_json::from_str(include_str!("../../places.json")).expect("a test checks the places in the app")
-    }
-
-    pub fn is_in(&self, list: &[String]) -> bool {
-        self.words.iter().any(|name| list.contains(name))
-    }
-}
-
 /// When and where, for a calculation.
 #[derive(Clone, Copy, Debug)]
 pub struct When<'a> {
@@ -138,7 +120,7 @@ impl When<'_> {
     /// Such as "19 June 1989, 5:30 am, Cuttack", which `Date::find` and `clock` read back.
     pub fn typed(&self) -> String {
         let time = self.time.map(|time| format!(", {}:{:02} {}", (time / 60 + 11) % 12 + 1, time % 60, if time < 720 { "am" } else { "pm" }));
-        let place = self.place.map(|place| format!(", {}", place.name));
+        let place = self.place.map(|place| format!(", {}, {}", place.label, place.state));
         format!("{}{}{}", self.date, time.unwrap_or_default(), place.unwrap_or_default())
     }
 
@@ -253,7 +235,7 @@ impl Calculations {
         }
         // Running each one finds unknown names and numbers that are too large.
         for tool in &all.tools {
-            let place = Place { name: "Ujjain".into(), words: Vec::new(), north: 1391, east: 4546 };
+            let place = Place { name: "Ujjain".into(), label: "Ujjain".into(), state: "Madhya Pradesh".into(), north: 1391, east: 4546 };
             all.work(tool, &When { date: Date { year: 2000, month: 1, day: 1 }, time: Some(720), place: Some(&place) }).map_err(|error| format!("{}: {error}", tool.name))?;
         }
         Ok(all)

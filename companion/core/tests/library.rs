@@ -220,7 +220,7 @@ fn draws_a_chart_when_astrology_is_asked_about_a_person() {
     assert!(worked.answer.contains("Cuttack\nRising sign: "), "{}", worked.answer);
     // Without a birthday there is no chart, and today is nobody's birthday.
     for text in ["What does astrology say about me?", "what does astrology say about me today", "my horoscope", "my horoscope today"] {
-        assert!(matches!(new().say(text).unwrap(), Reply::Problem { message, form: Some(form) } if message == "When were you born?" && form.date.is_none() && form.places.len() > 50), "{text}");
+        assert!(matches!(new().say(text).unwrap(), Reply::Problem { message, form: Some(form) } if message == "When were you born?" && form.date.is_none() && form.states.len() == 36), "{text}");
     }
     // The birthday can come after the subject.
     let mut companion = new();
@@ -239,12 +239,15 @@ fn offers_choices_that_it_understands() {
     let Reply::Problem { form: Some(form), .. } = companion.say("my lagna, born on 19 June 1989 at 5:30 am").unwrap() else { panic!() };
     assert_eq!((form.date, form.time, form.place, form.needs.len()), (Some([1989, 6, 19]), Some(330), None, 2));
     let Reply::Problem { form: Some(form), .. } = companion.say("my birth chart 31 February 1990, Puri").unwrap() else { panic!() };
-    assert_eq!((form.date, form.place.as_deref()), (None, Some("Puri")));
-    // Every city by its name, and every calculation about a birth by its own.
-    for place in &form.places {
-        let Reply::Calculation { worked, form: None, more, .. } = companion.say(&format!("{}: 19 June 1989, 5:30 am, {place}", form.does)).unwrap() else { panic!("{place}") };
-        assert!(worked.answer.contains(&format!("{place}\nRising")), "{}", worked.answer);
-        assert_eq!(more.len(), 5);
+    assert_eq!((form.date, form.place.as_ref()), (None, Some(&["Odisha".to_string(), "Puri".to_string()])));
+    // Towns from every state, by the name in the list.
+    for state in &form.states {
+        let towns = companion.towns(state);
+        for town in towns.large.iter().chain(towns.all.iter().step_by(60)) {
+            let Reply::Calculation { worked, form: None, more, .. } = companion.say(&format!("{}: 19 June 1989, 5:30 am, {town}, {state}", form.does)).unwrap() else { panic!("{town}, {state}") };
+            assert!(worked.answer.contains("Rising sign: "), "{}", worked.answer);
+            assert_eq!(more.len(), 5, "{town}, {state}");
+        }
     }
     let Reply::Calculation { more, .. } = companion.say("Birth chart: 19 June 1989, 5:30 am, Puri").unwrap() else { panic!() };
     let starts = ["On 19 June 1989 at 5:30 am Indian time in Puri the rising", "On 19 June 1989 the Moon is in Dhanus", "On 19 June 1989 the Moon is in Mula", "On 19 June 1989 the Sun", "Born on 19 June 1989"];
@@ -257,6 +260,7 @@ fn offers_choices_that_it_understands() {
     assert_eq!((more.len(), form.date), (4, Some([1989, 6, 19])));
     let Reply::Calculation { more, form: None, .. } = companion.say("What is the nakshatra today?").unwrap() else { panic!() };
     assert!(more.is_empty());
+    assert!(matches!(companion.say("Birth chart: 19 June 1989, 5:30 am, Kurali, Punjab").unwrap(), Reply::Calculation { form: None, .. }), "it isn't the Kural");
     // The other forms.
     for (text, start) in [("Karana, a half day of the Moon: 1 May 2020", "On 1 May 2020 the karana"), ("Tithi, the lunar day: 1 May 2020", "On 1 May 2020 the tithi"), ("Name of the year, of 60: 1 May 2020", "On 1 May 2020 the year"), ("Length of the day in a city: 1 May 2020, Puri", "On 1 May 2020 the day in Puri")] {
         let Reply::Calculation { worked, .. } = companion.say(text).unwrap() else { panic!("{text}") };
