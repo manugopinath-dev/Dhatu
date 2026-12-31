@@ -1,7 +1,8 @@
 //! Connects the screens to `companion-core`. Everything runs on the phone, and the app has no use for a network.
 use std::fs::{self, OpenOptions};
 use std::io::{Seek, SeekFrom, Write};
-use std::path::PathBuf;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
 use companion_core::{Companion, Library, LibraryError, Parts, Reply};
@@ -112,17 +113,31 @@ fn remove_book(app: AppHandle, talk: State<Talk>, name: String) -> Answer<Shelf>
     shelf_of(&companion.library).map_err(text)
 }
 
+/// Puts the books that came with the app into the library, and again when an update of the app has another version of them.
+/// A book that someone removed stays away.
+fn put_starter(folder: &Path, starter: &[(&str, &[u8])]) -> std::io::Result<()> {
+    let mark = folder.join(".started");
+    let before = fs::read_to_string(&mark).unwrap_or_default();
+    let mut now = String::new();
+    for (name, bytes) in starter {
+        let mut hash = DefaultHasher::new();
+        bytes.hash(&mut hash);
+        let line = format!("{name} {:x}", hash.finish());
+        let is_known = before.lines().any(|old| old.split(' ').next() == Some(*name));
+        let path = folder.join(name);
+        if !before.lines().any(|old| old == line) && (!is_known || path.exists()) {
+            fs::write(&path, bytes)?;
+        }
+        now += &line;
+        now.push('\n');
+    }
+    if now != before { fs::write(mark, now) } else { Ok(()) }
+}
+
 /// Opens every book on the phone. One damaged file doesn't keep the others away.
 fn open_all(app: &AppHandle) -> Answer<Library> {
     let folder = folder(app)?;
-    // Only once, so that a book that someone removed stays away.
-    let mark = folder.join(".started");
-    if !mark.exists() {
-        for (name, bytes) in STARTER {
-            fs::write(folder.join(name), bytes).map_err(text)?;
-        }
-        fs::write(mark, "").map_err(text)?;
-    }
+    put_starter(&folder, STARTER).map_err(text)?;
     let mut library = Library::default();
     for file in fs::read_dir(folder).map_err(text)?.flatten() {
         if is_name(&file.file_name().to_string_lossy()) {
@@ -148,7 +163,8 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::is_name;
+    use super::{is_name, put_starter};
+    use std::fs;
 
     #[test]
     fn names_stay_in_the_library() {
@@ -156,5 +172,26 @@ mod tests {
         for name in ["../a.dhatu", "a/b.dhatu", ".dhatu", "a.sqlite", "a.dhatu/..", "a\\b.dhatu"] {
             assert!(!is_name(name), "{name}");
         }
+    }
+
+    #[test]
+    fn an_update_brings_new_books_and_keeps_removed_ones_away() {
+        let folder = std::env::temp_dir().join(format!("companion-starter-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        let read = |name: &str| fs::read(folder.join(name)).ok();
+        // The first version left an empty mark.
+        fs::write(folder.join(".started"), "").unwrap();
+        fs::write(folder.join("a.dhatu"), "old").unwrap();
+        put_starter(&folder, &[("a.dhatu", b"1"), ("b.dhatu", b"1")]).unwrap();
+        assert_eq!((read("a.dhatu"), read("b.dhatu")), (Some(b"1".to_vec()), Some(b"1".to_vec())));
+        // The same app again leaves a file alone that someone replaced.
+        fs::remove_file(folder.join("b.dhatu")).unwrap();
+        fs::write(folder.join("a.dhatu"), "mine").unwrap();
+        put_starter(&folder, &[("a.dhatu", b"1"), ("b.dhatu", b"1")]).unwrap();
+        assert_eq!((read("a.dhatu"), read("b.dhatu")), (Some(b"mine".to_vec()), None));
+        put_starter(&folder, &[("a.dhatu", b"2"), ("b.dhatu", b"2"), ("c.dhatu", b"2")]).unwrap();
+        assert_eq!((read("a.dhatu"), read("b.dhatu"), read("c.dhatu")), (Some(b"2".to_vec()), None, Some(b"2".to_vec())));
+        fs::remove_dir_all(folder).unwrap();
     }
 }

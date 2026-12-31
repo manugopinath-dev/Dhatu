@@ -111,17 +111,20 @@ impl Library {
         Ok(found)
     }
 
-    /// The verses that fit a topic best, first the best one. Points from different files are only roughly alike.
+    /// The verses that fit a topic best, first the best one.
     pub fn about(&self, book: Option<Book>, topic: &[String], limit: usize) -> Result<Vec<Verse>> {
-        let mut best: Vec<(&Volume, i64, f64)> = Vec::new();
-        for volume in &self.volumes {
-            best.extend(volume.about(book, topic, limit)?.into_iter().map(|(id, points)| (volume, id, points)));
+        let (volumes, topic) = if book.is_none() { self.named(topic)? } else { (self.volumes.iter().collect(), topic.to_vec()) };
+        let mut best: Vec<(usize, &Volume, i64, f64)> = Vec::new();
+        for volume in volumes {
+            // A translated book gets far more points than one that isn't yet, so every book has its turn: first the best verse of each.
+            let turn = |place| if book.is_none() { place } else { 0 };
+            best.extend(volume.about(book, &topic, limit)?.into_iter().enumerate().map(|(place, (id, points))| (turn(place), volume, id, points)));
         }
-        best.sort_by(|a, b| b.2.total_cmp(&a.2));
+        best.sort_by(|a, b| a.0.cmp(&b.0).then(b.3.total_cmp(&a.3)));
         // The Gita is a file of its own and a part of the Mahabharata.
         let mut seen = HashSet::new();
         let mut verses = Vec::new();
-        for (volume, id, _) in best {
+        for (_, volume, id, _) in best {
             let verse = volume.by_id(id)?;
             if seen.insert(verse.citation.clone()) {
                 verses.push(verse);
@@ -131,6 +134,22 @@ impl Library {
             }
         }
         Ok(verses)
+    }
+
+    /// The files whose title is in the topic, as in "yoga sutra mind", and the rest of the topic. Without a title, it is every file.
+    fn named(&self, topic: &[String]) -> Result<(Vec<&Volume>, Vec<String>)> {
+        let titles = self.volumes.iter().map(|volume| Ok((volume, keys(&volume.title()?)))).collect::<Result<Vec<_>>>()?;
+        for size in (1..=topic.len().min(3)).rev() {
+            for (at, typed) in topic.windows(size).enumerate() {
+                let (plain, popular) = typed.iter().map(|word| keys(word)).reduce(|a, b| (join(&a.0, &b.0), join(&a.1, &b.1))).unwrap_or_default();
+                let found: Vec<_> = titles.iter().filter(|(_, title)| is_title(&plain, &title.0) || is_title(&popular, &title.1)).map(|(volume, _)| *volume).collect();
+                if !found.is_empty() {
+                    let rest = [&topic[..at], &topic[at + size..]].concat();
+                    return Ok((found, if rest.is_empty() { topic.to_vec() } else { rest }));
+                }
+            }
+        }
+        Ok((self.volumes.iter().collect(), topic.to_vec()))
     }
 }
 
@@ -295,6 +314,19 @@ fn inside(book: Book) -> &'static str {
         Book::Rigveda => "c.text_id = (SELECT id FROM text WHERE plain = 'rgveda')",
         Book::Kural => "c.text_id = (SELECT id FROM text WHERE plain LIKE '%thirukkural%')",
     }
+}
+
+/// Titles are one word in Sanskrit: "yoga sutra" is Yogasutra, and "katha upanishad" is Kathopanishad.
+fn join(a: &str, b: &str) -> String {
+    match (a.strip_suffix('a'), b.strip_prefix('u')) {
+        (Some(a), Some(b)) => format!("{a}o{b}"),
+        _ => format!("{a}{b}"),
+    }
+}
+
+/// People add an ending, as in "yoga sutras". A very short title could be any word.
+fn is_title(typed: &str, title: &str) -> bool {
+    title.len() > 5 && typed.strip_prefix(title).is_some_and(|end| end.len() <= 2)
 }
 
 fn keys(word: &str) -> (String, String) {
