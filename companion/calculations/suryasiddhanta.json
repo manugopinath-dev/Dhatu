@@ -495,7 +495,7 @@
   },
   {
    "name": "karana",
-   "does": "Karana, half a tithi",
+   "does": "Karana, a half day of the Moon",
    "asks": [["karana"], ["karanam"], ["करण"], ["கரண"]],
    "ask": "What is the karana today?",
    "date": true,

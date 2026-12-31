@@ -16,12 +16,15 @@ export type Verse = {
 }
 /** One step of a calculation, with the verse it comes from. */
 export type Line = { says: string; work: string; value: string; words: [string, string][]; citation: string | null; original: string | null }
+/** What people can choose instead of typing. */
+export type Form = { does: string; date: [number, number, number] | null; time: number | null; place: string | null; needs: string[]; takes: string[]; places: string[] }
+export type Ask = { does: string; ask: string }
 export type Reply =
   | { kind: 'verses'; verses: Verse[]; note?: string | null }
-  | { kind: 'subject'; title: string; note: string | null; books: { title: string; verses: number }[]; asks: { does: string; ask: string }[] }
+  | { kind: 'subject'; title: string; note: string | null; books: { title: string; verses: number }[]; asks: Ask[] }
   | { kind: 'everything' }
-  | { kind: 'calculation'; title: string; worked: { answer: string; by: string | null; note: string | null; lines: Line[] } }
-  | { kind: 'problem'; message: string }
+  | { kind: 'calculation'; title: string; worked: { answer: string; by: string | null; note: string | null; lines: Line[] }; more?: Ask[]; form?: Form | null }
+  | { kind: 'problem'; message: string; form?: Form | null }
   | { kind: 'meaning'; meanings: { word: string; meaning: string }[] }
   | { kind: 'command'; decision: { action: 'call' | 'stop'; tool: string; inputs: Record<string, string> }; does: string; uses: 'camera' | 'microphone' | 'movement' | null }
   | { kind: 'nothing' }

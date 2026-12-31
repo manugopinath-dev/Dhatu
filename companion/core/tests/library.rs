@@ -220,11 +220,47 @@ fn draws_a_chart_when_astrology_is_asked_about_a_person() {
     assert!(worked.answer.contains("Cuttack\nRising sign: "), "{}", worked.answer);
     // Without a birthday there is no chart, and today is nobody's birthday.
     for text in ["What does astrology say about me?", "what does astrology say about me today", "my horoscope", "my horoscope today"] {
-        assert!(matches!(new().say(text).unwrap(), Reply::Problem { message } if message.contains("date of birth")), "{text}");
+        assert!(matches!(new().say(text).unwrap(), Reply::Problem { message, form: Some(form) } if message == "When were you born?" && form.date.is_none() && form.places.len() > 50), "{text}");
     }
     // The birthday can come after the subject.
     let mut companion = new();
     assert!(matches!(companion.say("can you teach me astrology").unwrap(), Reply::Subject { .. }));
     assert!(matches!(companion.say("I was born on 19 June 1989").unwrap(), Reply::Calculation { .. }));
     assert!(matches!(companion.say("what does astrology say about birth").unwrap(), Reply::Verses { .. }));
+}
+
+/// People choose a date, a time and a city, and the app writes the next question.
+#[test]
+fn offers_choices_that_it_understands() {
+    let book = "UPDATE chapter SET name = 'SūrSiddh, 1' WHERE id = 1;";
+    let mut companion = shelf("choices", &[("suryasiddhanta.dhatu", book)]);
+    companion.parts = Some(Parts::starter());
+    companion.today = Date::read("2026-12-31");
+    let Reply::Problem { form: Some(form), .. } = companion.say("my lagna, born on 19 June 1989 at 5:30 am").unwrap() else { panic!() };
+    assert_eq!((form.date, form.time, form.place, form.needs.len()), (Some([1989, 6, 19]), Some(330), None, 2));
+    let Reply::Problem { form: Some(form), .. } = companion.say("my birth chart 31 February 1990, Puri").unwrap() else { panic!() };
+    assert_eq!((form.date, form.place.as_deref()), (None, Some("Puri")));
+    // Every city by its name, and every calculation about a birth by its own.
+    for place in &form.places {
+        let Reply::Calculation { worked, form: None, more, .. } = companion.say(&format!("{}: 19 June 1989, 5:30 am, {place}", form.does)).unwrap() else { panic!("{place}") };
+        assert!(worked.answer.contains(&format!("{place}\nRising")), "{}", worked.answer);
+        assert_eq!(more.len(), 5);
+    }
+    let Reply::Calculation { more, .. } = companion.say("Birth chart: 19 June 1989, 5:30 am, Puri").unwrap() else { panic!() };
+    let starts = ["On 19 June 1989 at 5:30 am Indian time in Puri the rising", "On 19 June 1989 the Moon is in Dhanus", "On 19 June 1989 the Moon is in Mula", "On 19 June 1989 the Sun", "Born on 19 June 1989"];
+    for (one, start) in more.iter().zip(starts) {
+        let Reply::Calculation { worked, .. } = companion.say(&one.ask).unwrap() else { panic!("{}", one.ask) };
+        assert!(worked.answer.starts_with(start), "{}: {}", one.ask, worked.answer);
+    }
+    // Without a time and a city, a chart offers to add them, and nothing that needs them.
+    let Reply::Calculation { more, form: Some(form), .. } = companion.say("Birth chart: 19 June 1989").unwrap() else { panic!() };
+    assert_eq!((more.len(), form.date), (4, Some([1989, 6, 19])));
+    let Reply::Calculation { more, form: None, .. } = companion.say("What is the nakshatra today?").unwrap() else { panic!() };
+    assert!(more.is_empty());
+    // The other forms.
+    for (text, start) in [("Karana, a half day of the Moon: 1 May 2020", "On 1 May 2020 the karana"), ("Tithi, the lunar day: 1 May 2020", "On 1 May 2020 the tithi"), ("Name of the year, of 60: 1 May 2020", "On 1 May 2020 the year"), ("Length of the day in a city: 1 May 2020, Puri", "On 1 May 2020 the day in Puri")] {
+        let Reply::Calculation { worked, .. } = companion.say(text).unwrap() else { panic!("{text}") };
+        assert!(worked.answer.starts_with(start), "{}", worked.answer);
+    }
+    assert!(matches!(companion.say("my horoscope today, born on 19 June 1989").unwrap(), Reply::Calculation { .. }));
 }

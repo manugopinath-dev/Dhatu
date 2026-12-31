@@ -18,6 +18,8 @@ const CALCULATE: [&str; 12] = ["calculate", "compute", "work", "find", "my", "cu
 const OWN: [&str; 9] = ["my", "मेरा", "मेरी", "मेरे", "मुझ", "என்", "எனது", "என்னை", "என்னைப்"];
 const BIRTH: [&str; 9] = ["born", "birth", "birthday", "birthdate", "dob", "जन्म", "जन्मतिथि", "பிறந்த", "பிறந்தேன்"];
 const ASTROLOGY: &str = "Astrology";
+/// What people ask next about the same birth.
+const ABOUT_A_BIRTH: [&str; 7] = ["chart_with_houses", "chart", "rising", "moon_sign", "nakshatra", "sun_sign", "dasha"];
 
 /// What the app shows for a sentence.
 #[derive(Debug, Serialize)]
@@ -31,9 +33,9 @@ pub enum Reply {
     /// Every book counts again.
     Everything,
     /// A number that a book tells how to work out.
-    Calculation { title: String, worked: Worked },
-    /// The question can't be worked out as it is.
-    Problem { message: String },
+    Calculation { title: String, worked: Worked, more: Vec<Ask>, form: Option<Form> },
+    /// The question can't be worked out as it is. With a form, people can choose what is missing.
+    Problem { message: String, form: Option<Form> },
     /// Something for the board to do.
     Command { decision: Decision, does: String, uses: Option<Uses> },
     /// The library has nothing on it.
@@ -52,6 +54,23 @@ pub struct OpenBook {
 pub struct Ask {
     pub does: String,
     pub ask: String,
+}
+
+/// What people can choose instead of typing. The next question is `does`, a colon and what they chose, as in
+/// "Birth chart: 19 June 1989, 5:30 am, Cuttack".
+#[derive(Debug, Serialize)]
+pub struct Form {
+    pub does: String,
+    /// Year, month and day, if the question had them.
+    pub date: Option<[i64; 3]>,
+    /// Minutes since midnight.
+    pub time: Option<i64>,
+    pub place: Option<String>,
+    /// "time" and "place", when there is no answer without them.
+    pub needs: Vec<String>,
+    /// "time" and "place", when they make the answer better.
+    pub takes: Vec<String>,
+    pub places: Vec<String>,
 }
 
 /// Holds one conversation.
@@ -203,33 +222,59 @@ impl Companion {
         if !wants_number || matches!(question, Question::About { book: Some(_), .. } | Question::Numbered { .. }) {
             return Ok(None);
         }
+        let known = date.as_ref().and_then(|date| date.as_ref().ok()).copied();
         if let Some(Err(message)) = time {
-            return Ok(Some(Reply::Problem { message }));
+            return Ok(Some(Reply::Problem { message, form: Some(self.form(tool, known, &when)) }));
         }
         let is_birthday = |date: &Date| self.today.is_none_or(|today| (date.year, date.month, date.day) < (today.year, today.month, today.day));
         when.date = match date {
-            Some(Err(message)) => return Ok(Some(Reply::Problem { message })),
+            Some(Err(message)) => return Ok(Some(Reply::Problem { message, form: Some(self.form(tool, None, &when)) })),
             Some(Ok(date)) if !(is_own_chart && tool.only.iter().any(|only| only == ASTROLOGY)) || is_birthday(&date) => date,
             // "My sun sign" is about a birthday, never about today. "My horoscope today" needs the birthday too.
             found if tool.date && (found.is_some() || is_own_chart || list.iter().any(|word| OWN.contains(&word.as_str()))) => {
-                return Ok(Some(Reply::Problem { message: "Please add your date of birth, such as 15 August 1947.".into() }));
+                return Ok(Some(Reply::Problem { message: "When were you born?".into(), form: Some(self.form(tool, None, &when)) }));
             }
-            _ if tool.date && self.today.is_none() => return Ok(Some(Reply::Problem { message: format!("Please say for which date, as in \"{}\".", tool.ask) })),
+            _ if tool.date && self.today.is_none() => return Ok(Some(Reply::Problem { message: "For which date?".into(), form: Some(self.form(tool, None, &when)) })),
             _ => today,
         };
         if tool.needs.iter().any(|need| !when.has(need)) {
             let needs = tool.needs.join(" and the ");
-            return Ok(Some(Reply::Problem { message: format!("Please add the {needs}, as in \"{}\". I know the larger cities of India.", tool.ask) }));
+            let date = (tool.only.iter().all(|only| only != ASTROLOGY) || known.is_some()).then_some(when.date);
+            return Ok(Some(Reply::Problem { message: format!("This needs the {needs}. I know the larger cities of India."), form: Some(self.form(tool, date, &when)) }));
         }
         let mut worked = match all.work(tool, &when) {
             Ok(worked) => worked,
-            Err(message) => return Ok(Some(Reply::Problem { message })),
+            Err(message) => return Ok(Some(Reply::Problem { message, form: None })),
         };
         for line in &mut worked.lines {
             let verse = line.verse.as_ref().map(|(chapter, n)| self.library.cited(&all.book, chapter, *n)).transpose()?.flatten();
             (line.citation, line.original) = verse.map(|verse| (verse.citation, verse.original)).unzip();
         }
-        Ok(Some(Reply::Calculation { title: all.title.clone(), worked }))
+        // Only a day before today can be a birthday.
+        let is_birth = known.is_some_and(|date| is_birthday(&date)) && ABOUT_A_BIRTH.contains(&tool.name.as_str());
+        let is_chart = |name: &str| name.starts_with("chart");
+        let next = |one: &&Calculation| one.name != tool.name && !(is_chart(&one.name) && is_chart(&tool.name)) && one.needs.iter().all(|need| when.has(need));
+        let mut more: Vec<&Calculation> = ABOUT_A_BIRTH.iter().filter(|_| is_birth).filter_map(|name| all.tools.iter().find(|one| one.name == *name)).filter(next).collect();
+        // One chart is enough, and the first one has the houses.
+        let mut charts = 0;
+        more.retain(|one| !is_chart(&one.name) || { charts += 1; charts == 1 });
+        let more = more.iter().map(|one| Ask { does: one.does.clone(), ask: format!("{}: {}", one.does, when.typed()) }).collect();
+        let form = Some(self.form(tool, Some(when.date), &when)).filter(|form| is_birth && form.takes.iter().any(|need| !when.has(need)));
+        Ok(Some(Reply::Calculation { title: all.title.clone(), worked, more, form }))
+    }
+
+    fn form(&self, tool: &Calculation, date: Option<Date>, when: &When) -> Form {
+        let takes = if tool.only.iter().any(|only| only == ASTROLOGY) { vec!["time".into(), "place".into()] } else { tool.needs.clone() };
+        let places = if takes.iter().any(|take| take == "place") { self.places.iter().map(|place| place.name.clone()).collect() } else { Vec::new() };
+        Form {
+            does: tool.does.clone(),
+            date: date.map(|date| [date.year, date.month, date.day]),
+            time: when.time,
+            place: when.place.map(|place| place.name.clone()),
+            needs: tool.needs.clone(),
+            takes,
+            places,
+        }
     }
 }
 

@@ -135,6 +135,13 @@ pub struct When<'a> {
 }
 
 impl When<'_> {
+    /// Such as "19 June 1989, 5:30 am, Cuttack", which `Date::find` and `clock` read back.
+    pub fn typed(&self) -> String {
+        let time = self.time.map(|time| format!(", {}:{:02} {}", (time / 60 + 11) % 12 + 1, time % 60, if time < 720 { "am" } else { "pm" }));
+        let place = self.place.map(|place| format!(", {}", place.name));
+        format!("{}{}{}", self.date, time.unwrap_or_default(), place.unwrap_or_default())
+    }
+
     pub fn has(&self, need: &str) -> bool {
         match need {
             "time" => self.time.is_some(),
@@ -199,10 +206,16 @@ impl Date {
 
     /// The date in a sentence. The day stands before the month, as in India.
     pub fn find(list: &[String], numbers: &[Option<u32>], today: Self) -> Option<Result<Self, String>> {
-        let near = [("today", 0), ("now", 0), ("आज", 0), ("இன்று", 0), ("tomorrow", 1), ("நாளை", 1), ("yesterday", -1), ("நேற்று", -1)];
-        if let Some((_, days)) = near.iter().find(|(word, _)| list.iter().any(|typed| typed == word)) {
-            return Some(Ok(Self::from_number(today.number() + days)));
+        // A written date counts more: "my horoscope today, born on 19 June 1989".
+        let written = Self::written(list, numbers);
+        if written.is_some() {
+            return written;
         }
+        let near = [("today", 0), ("now", 0), ("आज", 0), ("இன்று", 0), ("tomorrow", 1), ("நாளை", 1), ("yesterday", -1), ("நேற்று", -1)];
+        near.iter().find(|(word, _)| list.iter().any(|typed| typed == word)).map(|(_, days)| Ok(Self::from_number(today.number() + days)))
+    }
+
+    fn written(list: &[String], numbers: &[Option<u32>]) -> Option<Result<Self, String>> {
         let number = |at: Option<usize>| at.and_then(|at| numbers.get(at)).copied().flatten().map(i64::from);
         let month = |word: &String| MONTHS.iter().position(|name| word == name || *word == name[..3]).map(|at| at as i64 + 1);
         let found = list.iter().enumerate().find_map(|(i, word)| {
