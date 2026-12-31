@@ -55,3 +55,5 @@ npm run tauri android init
 npm run tauri icon ../assets/icon.svg
 npm run tauri android build -- --debug --apk --target aarch64
 ```
+
+If the build asks for an Android platform that you don't have, install it in Android Studio, or lower `compileSdk` and `targetSdk` in `src-tauri/gen/android/app/build.gradle.kts`. 36 works.
