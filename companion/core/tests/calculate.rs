@@ -46,6 +46,7 @@ fn agrees_with_the_sky() {
 fn draws_a_birth_chart() {
     let places = Places::starter();
     let place = places.find(&["chennai".into()]).0;
+    let place = place.as_ref();
     let when = When { date: Date::new(2000, 1, 1).unwrap(), time: Some(12 * 60), place };
     let chart = answer_at("chart_with_houses", &when);
     for line in ["12:00 pm Indian time, Chennai", "Rising sign: Mina", "Sun: Dhanus (Sagittarius), house 10", "Moon: Tula", "Mars: Kumbha", "Mercury: Dhanus", "Jupiter: Mesha", "Venus: Vrishchika", "Saturn: Mesha (Aries), house 2, backwards", "Rahu: Karka", "Ketu: Makara"] {
@@ -108,6 +109,8 @@ fn finds_towns() {
         ("born in Udaipur, Tripura", Some("Udaipur, Tripura")),
         ("born in New Delhi, Delhi", Some("New Delhi, Delhi")),
         ("मेरा जन्म दिल्ली", Some("Delhi, Delhi")),
+        ("born in Nawatoli, Gumla, Jharkhand", Some("Nawatoli, Gumla, Jharkhand")),
+        ("born in Satna, Madhya Pradesh", Some("Satna, Madhya Pradesh")),
         // There are many of them, so the app has to ask.
         ("born in Rampur", None),
         // A name without "in" or a state can be any word.
@@ -135,4 +138,20 @@ fn finds_towns() {
         }
     }
     assert!(count > 7000);
+}
+
+#[test]
+fn knows_the_villages() {
+    let places = Places::starter();
+    let mut count = 0;
+    for state in places.states() {
+        let districts = places.districts(&state);
+        assert!(!districts.is_empty(), "{state}");
+        for district in &districts {
+            let villages = places.villages_of(&state, district);
+            assert!(!villages.is_empty() && villages.is_sorted(), "{district}, {state}");
+            count += villages.len();
+        }
+    }
+    assert!(count > 450_000, "{count}");
 }

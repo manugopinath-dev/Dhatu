@@ -50,7 +50,8 @@ Each file in `calculations` holds what one book can work out, as a list of steps
 - Other steps are whole numbers with `+ - * / %`, `sine`, `arc`, `abs` and `sqrt`. There is no code, and anything else is refused.
 - Every step names its verse. If a step isn't from the book, `says` tells it, and `by` tells it next to the answer. The app calculates only when the book is on the phone.
 - A tool can use `minute`, the time since midnight in Ujjain. With `"needs": ["time", "place"]` it can use `north` and `east` too, and the app asks for what is missing. Times are Indian time.
-- `towns.tsv` has about 7,000 Indian towns with their places, so nobody's place of birth leaves the phone. They are from [GeoNames](https://www.geonames.org) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), by way of the npm package [cities.json](https://www.npmjs.com/package/cities.json); the app shows this under "Library". `make-towns.ts` makes the file. `places.json` has the names of large cities in other languages.
+- `towns.tsv` has about 7,000 Indian towns with their places, so nobody's place of birth leaves the phone. They are from [GeoNames](https://www.geonames.org) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), by way of the npm package [cities.json](https://www.npmjs.com/package/cities.json); the app shows this under "Library". `make-towns.ts` makes the file.
+- `villages.deflate` has about 475,000 names of villages from the same source, by state and district, and `make-villages.ts` makes it. Villages of one name in a district are one entry, in the middle of them. `places.json` has the names of large cities in other languages.
 - `only` lists the subjects that offer a tool. Without it, every subject with that book does.
 
 The first two chapters of the Suryasiddhanta are in the library. Compared with a modern calculation:

@@ -95,6 +95,16 @@ fn towns(talk: State<Talk>, state: String) -> Towns {
 }
 
 #[tauri::command(async)]
+fn districts(talk: State<Talk>, state: String) -> Vec<String> {
+    talk.lock().districts(&state)
+}
+
+#[tauri::command(async)]
+fn villages(talk: State<Talk>, state: String, district: String) -> Vec<String> {
+    talk.lock().villages(&state, &district)
+}
+
+#[tauri::command(async)]
 fn shelf(talk: State<Talk>) -> Answer<Shelf> {
     shelf_of(&talk.lock().library).map_err(text)
 }
@@ -254,7 +264,7 @@ pub fn run() {
             app.manage(Offer::default());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![shelf, say, towns, add_piece, finish_book, remove_book, check_updates, get_book])
+        .invoke_handler(tauri::generate_handler![shelf, say, towns, districts, villages, add_piece, finish_book, remove_book, check_updates, get_book])
         .run(tauri::generate_context!())
         .expect("the app could not start");
 }

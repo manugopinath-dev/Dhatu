@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
-import { townsOf, type Form, type Towns } from './api.ts'
+import { districtsOf, townsOf, villagesOf, type Form, type Towns } from './api.ts'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const FIRST_YEAR = 1900
+/** The choice that opens the lists of villages. */
+const VILLAGE = '?'
+/** More villages than this are too many to scroll through. */
+const MANY = 200
 const two = (number: number) => String(number).padStart(2, '0')
 const count = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 
@@ -15,6 +19,7 @@ export function Choose({ form, onAsk }: { form: Form; onAsk: (text: string) => v
   const [minute, setMinute] = useState(form.time === null ? '0' : String(form.time % 60))
   const [state, setState] = useState(form.place?.[0] ?? '')
   const [town, setTown] = useState(form.place?.[1] ?? '')
+  const [isVillage, setIsVillage] = useState(false)
   const [towns, setTowns] = useState<Towns | null>(null)
 
   useEffect(() => {
@@ -55,21 +60,52 @@ export function Choose({ form, onAsk }: { form: Form; onAsk: (text: string) => v
       )}
       {form.takes.includes('place') && (
         <>
-          <Pick label="State" value={state} onPick={(next) => { setState(next); setTown('') }} empty={unsure('place')} options={form.states.map((name) => [name, name])} />
+          <Pick label="State" value={state} onPick={(next) => { setState(next); setTown(''); setIsVillage(false) }} empty={unsure('place')} options={form.states.map((name) => [name, name])} />
           {state && (
             <label>
-              <span className="small">Town, or the nearest one</span>
-              <select value={towns ? town : ''} disabled={!towns} onChange={(event) => setTown(event.target.value)}>
+              <span className="small">Town</span>
+              <select value={towns ? (isVillage ? VILLAGE : town) : ''} disabled={!towns} onChange={(event) => { setIsVillage(event.target.value === VILLAGE); setTown(event.target.value === VILLAGE ? '' : event.target.value) }}>
                 <option value="">Choose</option>
+                <option value={VILLAGE}>A village, or not in this list</option>
+                {towns && town && town !== VILLAGE && !towns.all.includes(town) && <option>{town}</option>}
                 {towns && towns.large.length > 0 && <optgroup label="Large cities">{towns.large.map((name) => <option key={name}>{name}</option>)}</optgroup>}
                 {towns && <optgroup label="All towns">{towns.all.filter((name) => !towns.large.includes(name)).map((name) => <option key={name}>{name}</option>)}</optgroup>}
               </select>
             </label>
           )}
+          {state && isVillage && <Village key={state} state={state} value={town} onPick={setTown} />}
         </>
       )}
       <button type="button" disabled={!isReady} onClick={send}>Show the answer</button>
     </div>
+  )
+}
+
+/** A village by its district, and by its first letter where there are many. */
+function Village({ state, value, onPick }: { state: string; value: string; onPick: (place: string) => void }) {
+  const [districts, setDistricts] = useState<string[]>([])
+  const [district, setDistrict] = useState('')
+  const [villages, setVillages] = useState<string[]>([])
+  const [letter, setLetter] = useState('')
+
+  useEffect(() => void districtsOf(state).then(setDistricts), [state])
+  useEffect(() => {
+    let isOld = false
+    setVillages([])
+    if (district) void villagesOf(state, district).then((found) => { if (!isOld) setVillages(found) })
+    return () => { isOld = true }
+  }, [state, district])
+
+  const first = (name: string) => name[0]!.toUpperCase()
+  const letters = [...new Set(villages.map(first))].sort()
+  const isMany = villages.length > MANY
+  const shown = isMany ? villages.filter((name) => first(name) === letter) : villages
+  return (
+    <>
+      <Pick label="District" value={district} onPick={(next) => { setDistrict(next); setLetter(''); onPick('') }} empty="Choose" options={districts.map((name) => [name, name])} />
+      {isMany && <Pick label="It starts with" value={letter} onPick={(next) => { setLetter(next); onPick('') }} empty="Choose" options={letters.map((name) => [name, name])} />}
+      {shown.length > 0 && <Pick label="Village, or the nearest one" value={value} onPick={onPick} empty="Choose" options={shown.map((name) => [`${name}, ${district}`, name])} />}
+    </>
   )
 }
 

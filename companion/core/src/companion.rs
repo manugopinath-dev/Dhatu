@@ -145,6 +145,14 @@ impl Companion {
         self.places.towns(state)
     }
 
+    pub fn districts(&self, state: &str) -> Vec<String> {
+        self.places.districts(state)
+    }
+
+    pub fn villages(&self, state: &str, district: &str) -> Vec<String> {
+        self.places.villages_of(state, district)
+    }
+
     /// The title of what the conversation is about.
     pub fn subject(&self) -> Option<&str> {
         self.open.map(|at| self.subjects[at].title.as_str())
@@ -221,7 +229,7 @@ impl Companion {
         let numbers: Vec<_> = list.iter().map(|word| number_of(word)).collect();
         let today = self.today.unwrap_or(Date { year: 2000, month: 1, day: 1 });
         let date = Date::find(list, &numbers, today);
-        let mut when = When { date: today, time: time.as_ref().and_then(|time| time.as_ref().ok()).copied(), place };
+        let mut when = When { date: today, time: time.as_ref().and_then(|time| time.as_ref().ok()).copied(), place: place.as_ref() };
         let is_own_chart = self.is_own_chart(list, date.is_some());
         let mut found: Option<(&Calculations, &Calculation)> = self.usable().find_map(|all| Some((all, all.find(list, &when)?)));
         if found.is_none() && is_own_chart {
@@ -251,7 +259,7 @@ impl Companion {
         if tool.needs.iter().any(|need| !when.has(need)) {
             let needs = tool.needs.join(" and the ");
             let date = (tool.only.iter().all(|only| only != ASTROLOGY) || known.is_some()).then_some(when.date);
-            return Ok(Some(Reply::Problem { message: format!("This needs the {needs}. I know the towns of India."), form: Some(self.form(tool, date, &when)) }));
+            return Ok(Some(Reply::Problem { message: format!("This needs the {needs}. I know the towns and villages of India."), form: Some(self.form(tool, date, &when)) }));
         }
         let mut worked = match all.work(tool, &when) {
             Ok(worked) => worked,

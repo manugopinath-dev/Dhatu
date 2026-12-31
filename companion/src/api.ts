@@ -35,6 +35,8 @@ export type Shelf = { books: { file: string; title: string; verses: number }[]; 
 
 export const shelf = () => invoke<Shelf>('shelf')
 export const townsOf = (state: string) => invoke<Towns>('towns', { state })
+export const districtsOf = (state: string) => invoke<string[]>('districts', { state })
+export const villagesOf = (state: string, district: string) => invoke<string[]>('villages', { state, district })
 export const removeBook = (name: string) => invoke<Shelf>('remove_book', { name })
 /** The answer, and what the conversation is about from now on. */
 export const say = (text: string) => {
