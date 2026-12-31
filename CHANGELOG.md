@@ -16,6 +16,7 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 - It reads a time and about 7,000 Indian towns (from [GeoNames](https://www.geonames.org), CC BY 4.0), as in "birth chart for 15 August 1947, 5:30 am in Chennai".
 - "Sunsign", "moonsign" and "birthstar" work as one word too. "What is my sunsign" without a date asks for the date of birth.
 - The companion offers choices after every answer, and lists for the date, time, state and town of a birth. "Other" opens the text field.
+- "Check for updates" in the companion gets new and changed books without a new app. Each list of books is signed, and the app refuses anything else.
 
 ### Fixed
 

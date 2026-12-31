@@ -1,5 +1,5 @@
 /** What the Rust side answers. The types follow `companion/core/src`. */
-import { invoke } from '@tauri-apps/api/core'
+import { Channel, invoke } from '@tauri-apps/api/core'
 
 export type Verse = {
   file: string
@@ -52,4 +52,14 @@ export async function addBook(file: File, onProgress: (part: number) => void): P
     onProgress(Math.min(1, (at + PIECE) / file.size))
   }
   return invoke<Shelf>('finish_book', { name: file.name, size: file.size })
+}
+
+/** A book on the internet that is different from the one on this phone. */
+export type Newer = { file: string; title: string; size: number; state: 'new' | 'changed' | 'removed' }
+
+export const checkUpdates = () => invoke<Newer[]>('check_updates')
+export function getBook(name: string, onProgress: (part: number) => void): Promise<Shelf> {
+  const progress = new Channel<number>()
+  progress.onmessage = onProgress
+  return invoke<Shelf>('get_book', { name, progress })
 }

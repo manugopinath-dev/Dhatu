@@ -1,14 +1,17 @@
-//! Connects the screens to `companion-core`. Everything runs on the phone, and the app has no use for a network.
-use std::fs::{self, OpenOptions};
+//! Connects the screens to `companion-core`. Everything runs on the phone. Only `internet` uses the network, to get newer books.
+use std::fs::{self, File, OpenOptions};
 use std::io::{Seek, SeekFrom, Write};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
+use companion_core::updates::{hash_of, is_name, BookList};
 use companion_core::{Companion, Date, Library, LibraryError, Parts, Reply, Towns, CREDIT};
 use serde::Serialize;
-use tauri::ipc::{InvokeBody, Request};
+use tauri::ipc::{Channel, InvokeBody, Request};
 use tauri::{AppHandle, Manager, State};
+
+mod internet;
 
 include!(concat!(env!("OUT_DIR"), "/starter.rs"));
 
@@ -17,6 +20,27 @@ impl Talk {
     fn lock(&self) -> MutexGuard<'_, Companion> {
         self.0.lock().unwrap_or_else(|broken| broken.into_inner())
     }
+}
+
+/// The key that new books have to be signed with. Its other half is only with the maker of the books.
+const KEY: &str = include_str!("../../books.pub");
+
+/// The list of books that was checked last. While it is locked, no other download can start.
+#[derive(Default)]
+struct Offer(Mutex<Option<BookList>>);
+impl Offer {
+    fn lock(&self) -> MutexGuard<'_, Option<BookList>> {
+        self.0.lock().unwrap_or_else(|broken| broken.into_inner())
+    }
+}
+
+/// A book on the internet that is different from the one on the phone.
+#[derive(Serialize)]
+struct Newer {
+    file: String,
+    title: String,
+    size: u64,
+    state: &'static str,
 }
 
 #[derive(Serialize)]
@@ -48,11 +72,6 @@ fn folder(app: &AppHandle) -> Answer<PathBuf> {
     let folder = app.path().app_data_dir().map_err(text)?.join("library");
     fs::create_dir_all(&folder).map_err(text)?;
     Ok(folder)
-}
-
-/// The name of a file comes from outside, so it can't be a path to another place.
-fn is_name(name: &str) -> bool {
-    name.strip_suffix(".dhatu").is_some_and(|stem| !stem.is_empty() && stem.len() < 100 && stem.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
 }
 
 fn shelf_of(library: &Library) -> Result<Shelf, LibraryError> {
@@ -103,20 +122,68 @@ fn finish_book(app: AppHandle, talk: State<Talk>, name: String, size: u64) -> An
     let part = folder(&app)?.join("new.part");
     let checked = match fs::metadata(&part) {
         _ if !is_name(&name) => Err("A book is a file that ends in .dhatu.".into()),
-        Ok(file) if file.len() == size => Library::default().add(&part).map_err(text),
+        Ok(file) if file.len() == size => Ok(()),
         _ => Err("The book did not arrive in one piece. Please try again.".into()),
     };
-    if let Err(problem) = checked {
+    let placed = checked.and_then(|()| place(&folder(&app)?, &part, &name, &mut talk.lock()));
+    if placed.is_err() {
         let _ = fs::remove_file(&part);
-        return Err(problem);
     }
-    let mut companion = talk.lock();
-    let path = folder(&app)?.join(&name);
+    placed
+}
+
+/// Puts a complete file into the library, if the app can read it.
+fn place(folder: &Path, part: &Path, name: &str, companion: &mut Companion) -> Answer<Shelf> {
+    Library::default().add(part).map_err(text)?;
+    let path = folder.join(name);
     // Windows can't replace a file that is open.
-    companion.library.remove(&name);
-    let moved = fs::rename(&part, &path).map_err(text);
-    companion.library.add(&path).map_err(text)?;
+    companion.library.remove(name);
+    let moved = fs::rename(part, &path).map_err(text);
+    if path.exists() {
+        companion.library.add(&path).map_err(text)?;
+    }
     moved.and_then(|()| shelf_of(&companion.library).map_err(text))
+}
+
+/// Asks the internet for the list of books, and says which ones are different from those on the phone.
+#[tauri::command(async)]
+fn check_updates(app: AppHandle, offer: State<Offer>) -> Answer<Vec<Newer>> {
+    let mut offer = offer.lock();
+    let folder = folder(&app)?;
+    let seen = folder.join(".list");
+    let newest = fs::read_to_string(&seen).ok().and_then(|made| made.parse().ok()).unwrap_or(0);
+    let list = BookList::read(&internet::list(internet::PLACE)?, KEY, newest)?;
+    fs::write(seen, list.made.to_string()).map_err(text)?;
+    let newer = newer(&folder, &list);
+    *offer = Some(list);
+    Ok(newer)
+}
+
+fn newer(folder: &Path, list: &BookList) -> Vec<Newer> {
+    let known = fs::read_to_string(folder.join(MARK)).unwrap_or_default();
+    let state = |file: &str, sha256: &str| match File::open(folder.join(file)).and_then(hash_of) {
+        Ok(hash) if hash == sha256 => None,
+        Ok(_) => Some("changed"),
+        Err(_) if is_known(&known, file) => Some("removed"),
+        Err(_) => Some("new"),
+    };
+    list.books.iter().filter_map(|book| Some(Newer { state: state(&book.file, &book.sha256)?, file: book.file.clone(), title: book.title.clone(), size: book.size })).collect()
+}
+
+/// Gets one book of the list that was checked last.
+#[tauri::command(async)]
+fn get_book(app: AppHandle, talk: State<Talk>, offer: State<Offer>, name: String, progress: Channel<f64>) -> Answer<Shelf> {
+    let offer = offer.lock();
+    let book = offer.as_ref().and_then(|list| list.books.iter().find(|book| book.file == name)).ok_or("Please check for updates first.")?;
+    let folder = folder(&app)?;
+    let part = folder.join("update.part");
+    let placed = internet::book(internet::PLACE, book, &part, |done| drop(progress.send(done))).and_then(|()| place(&folder, &part, &name, &mut talk.lock()));
+    if placed.is_err() {
+        let _ = fs::remove_file(&part);
+    } else {
+        remember(&folder, &name).map_err(text)?;
+    }
+    placed
 }
 
 #[tauri::command(async)]
@@ -130,19 +197,32 @@ fn remove_book(app: AppHandle, talk: State<Talk>, name: String) -> Answer<Shelf>
     shelf_of(&companion.library).map_err(text)
 }
 
+/// Lists the books that the app itself put into the library. One that is in it but not in the folder was removed by someone.
+const MARK: &str = ".started";
+
+fn is_known(mark: &str, name: &str) -> bool {
+    mark.lines().any(|line| line.split(' ').next() == Some(name))
+}
+
+/// Notes a book from the internet, so that it stays away once someone removes it.
+fn remember(folder: &Path, name: &str) -> std::io::Result<()> {
+    let mark = fs::read_to_string(folder.join(MARK)).unwrap_or_default();
+    if is_known(&mark, name) { Ok(()) } else { fs::write(folder.join(MARK), format!("{mark}{name} internet\n")) }
+}
+
 /// Puts the books that came with the app into the library, and again when an update of the app has another version of them.
 /// A book that someone removed stays away.
 fn put_starter(folder: &Path, starter: &[(&str, &[u8])]) -> std::io::Result<()> {
-    let mark = folder.join(".started");
+    let mark = folder.join(MARK);
     let before = fs::read_to_string(&mark).unwrap_or_default();
-    let mut now = String::new();
+    // Books from the internet that don't come with the app stay in the mark.
+    let mut now: String = before.lines().filter(|line| starter.iter().all(|(name, _)| !is_known(line, name))).map(|line| format!("{line}\n")).collect();
     for (name, bytes) in starter {
         let mut hash = DefaultHasher::new();
         bytes.hash(&mut hash);
         let line = format!("{name} {:x}", hash.finish());
-        let is_known = before.lines().any(|old| old.split(' ').next() == Some(*name));
         let path = folder.join(name);
-        if !before.lines().any(|old| old == line) && (!is_known || path.exists()) {
+        if !before.lines().any(|old| old == line) && (!is_known(&before, name) || path.exists()) {
             fs::write(&path, bytes)?;
         }
         now += &line;
@@ -171,24 +251,39 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             app.manage(Talk(Mutex::new(Companion::new(open_all(app.handle())?, Some(Parts::starter())))));
+            app.manage(Offer::default());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![shelf, say, towns, add_piece, finish_book, remove_book])
+        .invoke_handler(tauri::generate_handler![shelf, say, towns, add_piece, finish_book, remove_book, check_updates, get_book])
         .run(tauri::generate_context!())
         .expect("the app could not start");
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{is_name, put_starter};
+    use super::{hash_of, is_known, newer, put_starter, remember, MARK};
+    use companion_core::updates::{BookList, Listed};
     use std::fs;
 
     #[test]
-    fn names_stay_in_the_library() {
-        assert!(is_name("mahabharata-01.dhatu"));
-        for name in ["../a.dhatu", "a/b.dhatu", ".dhatu", "a.sqlite", "a.dhatu/..", "a\\b.dhatu"] {
-            assert!(!is_name(name), "{name}");
+    fn knows_which_books_are_new_changed_or_removed() {
+        let folder = std::env::temp_dir().join(format!("companion-newer-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        put_starter(&folder, &[("same.dhatu", b"1"), ("changed.dhatu", b"0"), ("removed.dhatu", b"1")]).unwrap();
+        fs::write(folder.join("got.dhatu"), "1").unwrap();
+        remember(&folder, "got.dhatu").unwrap();
+        for name in ["removed", "got"] {
+            fs::remove_file(folder.join(format!("{name}.dhatu"))).unwrap();
         }
+        // Opening the app again forgets neither.
+        put_starter(&folder, &[("same.dhatu", b"1"), ("changed.dhatu", b"0"), ("removed.dhatu", b"1")]).unwrap();
+        assert!(is_known(&fs::read_to_string(folder.join(MARK)).unwrap(), "got.dhatu"));
+        let sha256 = hash_of(&b"1"[..]).unwrap();
+        let books = ["same", "changed", "removed", "got", "new"].map(|name| Listed { file: format!("{name}.dhatu"), title: name.into(), size: 1, sha256: sha256.clone() });
+        let found: Vec<_> = newer(&folder, &BookList { made: 1, books: books.into() }).into_iter().map(|book| (book.title, book.state)).collect();
+        assert_eq!(found, [("changed", "changed"), ("removed", "removed"), ("got", "removed"), ("new", "new")].map(|(title, state)| (title.to_string(), state)));
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

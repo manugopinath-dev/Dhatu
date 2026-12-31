@@ -11,6 +11,7 @@ mod place;
 mod question;
 mod spelling;
 mod subject;
+pub mod updates;
 
 pub use calculate::{clock, Calculations, Date, Line, When, Worked};
 pub use companion::{Ask, Companion, OpenBook, Reply};

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { addBook, removeBook, say, shelf, type Ask, type Reply, type Shelf } from './api.ts'
+import { addBook, checkUpdates, getBook, removeBook, say, shelf, type Ask, type Newer, type Reply, type Shelf } from './api.ts'
 import mark from './mark.svg'
 import { Answer, LANGUAGES, type Language } from './Answer.tsx'
 
@@ -7,6 +7,8 @@ type Entry = { id: number; text: string; reply: Reply | { kind: 'error'; message
 
 const IDEAS = ['What does astrology say about me?', 'Do you know astrology?', 'What is the tithi today?', 'What does the Kural say about friendship?', 'திருக்குறள் 391', 'Turn on the kitchen light']
 const KEPT = 40
+const STATES = { new: 'New', changed: 'Newer version', removed: 'You removed it' }
+const megabytes = (size: number) => `${Math.max(0.1, size / 1e6).toFixed(1)} MB`
 
 /** What to choose next, so that typing is only for what isn't here. */
 function choices(entry: Entry | undefined): Ask[] {
@@ -35,6 +37,8 @@ export function App() {
   const [subject, setSubject] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
   const [isTyping, setIsTyping] = useState(false)
+  const [newer, setNewer] = useState<Newer[] | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
   const [isAbout, setIsAbout] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const newest = useRef<HTMLElement>(null)
@@ -70,11 +74,35 @@ export function App() {
     }
   }
 
+  async function check() {
+    setProblem(null)
+    setIsChecking(true)
+    await checkUpdates().then(setNewer, (error) => { setNewer(null); setProblem(String(error)) })
+    setIsChecking(false)
+  }
+
+  async function get(books: Newer[]) {
+    setProblem(null)
+    setProgress(0)
+    try {
+      for (const [i, { file }] of books.entries()) {
+        setLibrary(await getBook(file, (part) => setProgress((i + part) / books.length)))
+        setNewer((list) => list?.filter((book) => book.file !== file) ?? null)
+      }
+    } catch (error) {
+      setProblem(String(error))
+    } finally {
+      setProgress(null)
+    }
+  }
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
     void ask(text)
   }
   const isEmpty = library?.books.length === 0
+  // A book that someone removed comes back only when they ask for it.
+  const wanted = newer?.filter(({ state }) => state !== 'removed') ?? []
 
   return (
     <div className="app">
@@ -98,8 +126,25 @@ export function App() {
           {library?.credits.map(([key, value]) => <p key={key} className="small">{value}</p>)}
           <div className="row">
             <button type="button" onClick={() => file.current?.click()} disabled={progress !== null}>Add books</button>
+            <button type="button" className="quiet" onClick={() => void check()} disabled={isChecking || progress !== null}>{isChecking ? 'Checking…' : 'Check for updates'}</button>
             {entries.length > 0 && <button type="button" className="quiet" onClick={() => setEntries([])}>Clear conversation</button>}
           </div>
+          <div role="status">
+            {newer && (newer.length === 0 ? <p>Your books are up to date.</p> : (
+              <>
+                {wanted.length > 1 && <button type="button" disabled={progress !== null} onClick={() => void get(wanted)}>Get {wanted.length} books, {megabytes(wanted.reduce((sum, { size }) => sum + size, 0))}</button>}
+                <ul>
+                  {newer.map((book) => (
+                    <li key={book.file}>
+                      <span>{book.title}<br /><span className="small">{STATES[book.state]}, {megabytes(book.size)}</span></span>
+                      <button type="button" className="quiet" aria-label={`Get ${book.title}`} disabled={progress !== null} onClick={() => void get([book])}>Get</button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ))}
+          </div>
+          <p className="small">Checking for updates asks GitHub for a list of books. Your questions stay on this phone.</p>
         </section>
       )}
       <input ref={file} type="file" multiple hidden onChange={(event) => { void pick([...(event.target.files ?? [])]); event.target.value = '' }} />
@@ -110,7 +155,7 @@ export function App() {
         {entries.length === 0 && (
           <section className="welcome">
             <h2>Ask the ancient books</h2>
-            <p>In English, Hindi or Tamil. Every answer is a verse with its source, and nothing leaves this phone.</p>
+            <p>In English, Hindi or Tamil. Every answer is a verse with its source, and your questions never leave this phone.</p>
             {isEmpty && <button type="button" onClick={() => file.current?.click()} disabled={progress !== null}>Add books to begin</button>}
             <ul>{IDEAS.map((idea) => <li key={idea}><button type="button" className="idea" onClick={() => void ask(idea)}>{idea}</button></li>)}</ul>
           </section>

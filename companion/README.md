@@ -1,6 +1,6 @@
 # Dhatu companion
 
-A phone app that goes with Dhatu. It answers questions about ancient books in English, Hindi and Tamil. Every answer is a verse with its source, and nothing leaves the phone.
+A phone app that goes with Dhatu. It answers questions about ancient books in English, Hindi and Tamil. Every answer is a verse with its source, and your questions never leave the phone.
 
 It is a first version. It isn't in an app store, and it can't talk to a board yet.
 
@@ -16,6 +16,29 @@ It is a first version. It isn't in an app store, and it can't talk to a board ye
 Each book is a `.dhatu` file: an SQLite database with the verses, their translations, a dictionary and a search index. The app only reads it. `core/src/library.rs` says which tables it needs, and refuses a file with another layout number.
 
 Add and remove books with the "Library" button, which also shows who made the texts. Files that you put in `companion/library` before you build are in the app from the start.
+
+### Newer books
+
+"Check for updates" in the library gets new and changed books without a new app. It is the only thing that uses the internet, and only after a tap.
+
+The maker of the books signs a list of them, with the size and SHA-256 of each file. The app has only the public half of the key, in `books.pub`. It refuses a list with another signature or an older one than before, and a book with a single wrong byte. A book that you removed stays away until you ask for it.
+
+To publish books, on the computer that keeps the key:
+
+```sh
+cd core
+# Once. Keep a copy of books.key in a safe place, because apps can't be updated with another key.
+cargo run --release --example publish -- key ~/.dhatu/books.key ../books.pub
+# Every time, with all the books, not only the new ones.
+cargo run --release --example publish -- sign ~/.dhatu/books.key ../books.pub /tmp/books ../library/*.dhatu
+# Once.
+gh release create books-1 --prerelease --title "Books for the companion" --notes "The app gets its books here."
+# The list goes last, so that it never names a file that isn't there yet.
+gh release upload books-1 /tmp/books/*.dhatu --clobber
+gh release upload books-1 /tmp/books/books.txt --clobber
+```
+
+With your own copy of the app, change `PLACE` in `src-tauri/src/internet.rs` and make your own key.
 
 ## Subjects and calculations
 
