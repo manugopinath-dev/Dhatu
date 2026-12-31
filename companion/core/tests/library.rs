@@ -191,3 +191,40 @@ fn works_out_what_the_book_tells() {
     // Without the book there is no source, so there is no number.
     assert!(!matches!(shelf("none", &[("other.dhatu", "")]).say("How big is the Earth?").unwrap(), Reply::Calculation { .. }));
 }
+
+/// A birthday and "astrology" gave a verse about healthy cattle, because the dictionary has "birth" in the word for kinds of cattle.
+#[test]
+fn draws_a_chart_when_astrology_is_asked_about_a_person() {
+    let book = "UPDATE chapter SET name = 'SūrSiddh, 1' WHERE id = 1;";
+    let cattle = "UPDATE verse SET original = 'sarvā gojātayaḥ', gloss = 'go=an ox; jātayaḥ=birth' WHERE id = 1; INSERT INTO search(rowid, en, hi, ta, gloss, sa, names) VALUES(90, '', '', '', 'an ox birth', '', '');
+        INSERT INTO verse VALUES(90, 1, 90, 'sarvā gojātayaḥ', '', 'jātayaḥ=birth', NULL, NULL, NULL, NULL, NULL);";
+    let new = || {
+        let mut companion = shelf("person", &[("suryasiddhanta.dhatu", book), ("krishiparashara.dhatu", cattle)]);
+        companion.today = Date::read("2026-12-31");
+        companion
+    };
+    for text in [
+        "My date of birth is 19 june 1989 , I am a female born in Odisha. What does astrology say about me.",
+        "I was born on 19/6/1989, tell me my astrology",
+        "मेरा जन्म 19/6/1989 को हुआ, ज्योतिष मेरे बारे में क्या कहता है",
+        "born 19 June 1989, what does jyotish say",
+    ] {
+        let Reply::Calculation { worked, .. } = new().say(text).unwrap() else { panic!("{text}") };
+        for line in ["19 June 1989\n", "Sun: Mithuna", "Moon: Dhanus (Sagittarius) (Mula)"] {
+            assert!(worked.answer.contains(line), "{text}: {line} in {}", worked.answer);
+        }
+        assert!(!worked.answer.contains("Rising"));
+        assert!(worked.note.unwrap().contains("Add the time and an Indian city"));
+    }
+    let Reply::Calculation { worked, .. } = new().say("I was born on 19 June 1989 at 5:30 am in Cuttack, what does astrology say about me").unwrap() else { panic!() };
+    assert!(worked.answer.contains("Cuttack\nRising sign: "), "{}", worked.answer);
+    // Without a birthday there is no chart, and today is nobody's birthday.
+    for text in ["What does astrology say about me?", "what does astrology say about me today", "my horoscope", "my horoscope today"] {
+        assert!(matches!(new().say(text).unwrap(), Reply::Problem { message } if message.contains("date of birth")), "{text}");
+    }
+    // The birthday can come after the subject.
+    let mut companion = new();
+    assert!(matches!(companion.say("can you teach me astrology").unwrap(), Reply::Subject { .. }));
+    assert!(matches!(companion.say("I was born on 19 June 1989").unwrap(), Reply::Calculation { .. }));
+    assert!(matches!(companion.say("what does astrology say about birth").unwrap(), Reply::Verses { .. }));
+}

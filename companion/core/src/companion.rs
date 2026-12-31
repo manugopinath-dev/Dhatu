@@ -14,6 +14,11 @@ const OPEN: [&str; 27] = ["आप", "तुम", "switch", "go", "let", "lets", 
 /// What people say when they want a number and not a verse.
 const CALCULATE: [&str; 12] = ["calculate", "compute", "work", "find", "my", "current", "how", "which", "where", "गणना", "कितना", "கணக்கிடு"];
 
+/// How people speak of themselves, and of a birth. Hindi and Tamil put endings after them.
+const OWN: [&str; 9] = ["my", "मेरा", "मेरी", "मेरे", "मुझ", "என்", "எனது", "என்னை", "என்னைப்"];
+const BIRTH: [&str; 9] = ["born", "birth", "birthday", "birthdate", "dob", "जन्म", "जन्मतिथि", "பிறந்த", "பிறந்தேன்"];
+const ASTROLOGY: &str = "Astrology";
+
 /// What the app shows for a sentence.
 #[derive(Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -86,8 +91,11 @@ impl Companion {
             return Ok(Reply::NoLibrary);
         }
         let list = words(text);
-        if let Some(reply) = self.switch(&list)? {
-            return Ok(reply);
+        // "What does astrology say about me" asks for a chart, and doesn't open the books.
+        if !self.is_own_chart(&list, false) {
+            if let Some(reply) = self.switch(&list)? {
+                return Ok(reply);
+            }
         }
         if let Some(reply) = self.calculate(text, &question)? {
             return Ok(reply);
@@ -168,6 +176,15 @@ impl Companion {
         self.calculations.iter().filter(|all| self.library.volumes().any(|volume| volume.file == all.book))
     }
 
+    /// "I was born on 19 June 1989, what does astrology say about me" is about a birth chart, although nobody says "chart".
+    fn is_own_chart(&self, list: &[String], has_date: bool) -> bool {
+        let has = |names: &[&str]| list.iter().any(|word| names.contains(&word.as_str()));
+        let is_own = has(&OWN) || list.windows(2).any(|pair| pair[0] == "about" && ["me", "myself"].contains(&pair[1].as_str()));
+        let is_birth = has_date && has(&BIRTH);
+        let is_named = self.subjects.iter().any(|subject| subject.title == ASTROLOGY && subject.without(list).is_some());
+        if is_named { is_own || is_birth } else { is_birth && self.subject() == Some(ASTROLOGY) }
+    }
+
     fn calculate(&self, text: &str, question: &Question) -> Result<Option<Reply>, LibraryError> {
         let (time, text) = clock(text);
         let list = &words(&text)[..];
@@ -175,9 +192,13 @@ impl Companion {
         let today = self.today.unwrap_or(Date { year: 2000, month: 1, day: 1 });
         let date = Date::find(list, &numbers, today);
         let mut when = When { date: today, time: time.as_ref().and_then(|time| time.as_ref().ok()).copied(), place: self.places.iter().find(|place| place.is_in(list)) };
-        let found: Option<(&Calculations, &Calculation)> = self.usable().find_map(|all| Some((all, all.find(list, &when)?)));
+        let is_own_chart = self.is_own_chart(list, date.is_some());
+        let mut found: Option<(&Calculations, &Calculation)> = self.usable().find_map(|all| Some((all, all.find(list, &when)?)));
+        if found.is_none() && is_own_chart {
+            found = self.usable().find_map(|all| Some((all, all.find(&["horoscope".into()], &when)?)));
+        }
         let Some((all, tool)) = found else { return Ok(None) };
-        let wants_number = date.is_some() || list.iter().any(|word| CALCULATE.contains(&word.as_str()));
+        let wants_number = is_own_chart || date.is_some() || list.iter().any(|word| CALCULATE.contains(&word.as_str()));
         // "What does the Gita say about the moon" and "what does tithi mean" are for the verses and the dictionary.
         if !wants_number || matches!(question, Question::About { book: Some(_), .. } | Question::Numbered { .. }) {
             return Ok(None);
@@ -185,15 +206,16 @@ impl Companion {
         if let Some(Err(message)) = time {
             return Ok(Some(Reply::Problem { message }));
         }
+        let is_birthday = |date: &Date| self.today.is_none_or(|today| (date.year, date.month, date.day) < (today.year, today.month, today.day));
         when.date = match date {
             Some(Err(message)) => return Ok(Some(Reply::Problem { message })),
-            Some(Ok(date)) => date,
-            // "My sun sign" is about a birthday, never about today.
-            None if tool.date && ["my", "मेरा", "मेरी", "என்", "எனது"].iter().any(|my| list.iter().any(|word| word == my)) => {
+            Some(Ok(date)) if !(is_own_chart && tool.only.iter().any(|only| only == ASTROLOGY)) || is_birthday(&date) => date,
+            // "My sun sign" is about a birthday, never about today. "My horoscope today" needs the birthday too.
+            found if tool.date && (found.is_some() || is_own_chart || list.iter().any(|word| OWN.contains(&word.as_str()))) => {
                 return Ok(Some(Reply::Problem { message: "Please add your date of birth, such as 15 August 1947.".into() }));
             }
-            None if tool.date && self.today.is_none() => return Ok(Some(Reply::Problem { message: format!("Please say for which date, as in \"{}\".", tool.ask) })),
-            None => today,
+            _ if tool.date && self.today.is_none() => return Ok(Some(Reply::Problem { message: format!("Please say for which date, as in \"{}\".", tool.ask) })),
+            _ => today,
         };
         if tool.needs.iter().any(|need| !when.has(need)) {
             let needs = tool.needs.join(" and the ");

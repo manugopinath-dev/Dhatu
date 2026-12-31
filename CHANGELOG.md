@@ -19,6 +19,7 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 ### Fixed
 
 - The companion answered almost only from the Tirukkural, because a translated book gets more points than one that isn't yet. Every book now has its turn, and a question can name any book in the library, such as "the Yoga Sutra" or "the Katha Upanishad".
+- "I was born on 19 June 1989, what does astrology say about me?" gave a verse about cattle. It now gives the birth chart, and without a birthday the companion asks for it.
 - An update of the companion now brings its newer books. Before, only the first start did.
 
 ## 0.5.3
