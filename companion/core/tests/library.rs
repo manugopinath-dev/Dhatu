@@ -73,6 +73,33 @@ fn searches_several_files_and_shows_a_verse_once() {
     assert!(citations.contains(&"Mahābhārata: MBh, 6, BhaGī 2, passage 3 (no verse number in the source)"), "{citations:?}");
 }
 
+/// The Tirukkural was translated first, and had every answer for itself.
+#[test]
+fn every_book_has_its_turn_and_its_name() {
+    let kural = "DELETE FROM verse WHERE id <> 4; DELETE FROM verse_concept; INSERT INTO info VALUES('title', 'Tirukkuṟaḷ');
+        INSERT INTO verse SELECT 10 + value, 2, 400 + value, 'x' || value, '', '', NULL, 'Death, death and death.', NULL, NULL, 'G. U. Pope, 1886' FROM json_each('[1,2,3]');
+        INSERT INTO search(rowid, en, hi, ta, gloss, sa, names) SELECT id, en, '', '', '', '', '' FROM verse WHERE id > 10;";
+    let untranslated = |title: &str, original: &str| {
+        format!("DELETE FROM verse; INSERT INTO info VALUES('title', '{title}'); UPDATE text SET name = '{title}' WHERE id = 1;
+            INSERT INTO verse VALUES(20, 1, 1, '{original}', '', 'mṛtyuḥ=death; cittam=mind', NULL, NULL, NULL, NULL, NULL);
+            INSERT INTO search(rowid, en, hi, ta, gloss, sa, names) VALUES(20, '', '', '', 'death mind', '', '');")
+    };
+    let (yoga, katha) = (untranslated("Yogasūtra", "yoga"), untranslated("Kaṭhopaniṣad", "katha"));
+    let mut companion = companion("turns", &[kural, &yoga, &katha]).unwrap();
+    let mut books = |text: &str| -> Vec<String> {
+        let Reply::Verses { verses } = companion.say(text).unwrap() else { panic!("{text}") };
+        verses.into_iter().map(|verse| verse.original).collect()
+    };
+    let all = books("What is said about death?");
+    assert!(all.len() == 3 && all.iter().any(|verse| verse.starts_with('x')) && all.contains(&"yoga".into()) && all.contains(&"katha".into()), "{all:?}");
+    for text in ["What does the Yoga Sutra say about death?", "what do the yoga sutras say about the mind", "योग सूत्र में मृत्यु death के बारे में बताओ"] {
+        assert_eq!(books(text), ["yoga"], "{text}");
+    }
+    for text in ["What does the Katha Upanishad say about death?", "kathopanisad on death", "कठोपनिषद death"] {
+        assert_eq!(books(text), ["katha"], "{text}");
+    }
+}
+
 #[test]
 fn knows_words_and_commands() {
     let mut companion = companion("words", &[""]).unwrap();

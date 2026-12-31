@@ -10,6 +10,11 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 - The start of a phone companion, in `companion/`: it answers questions in English, Hindi and Tamil with verses from a library on the phone, without a network or a model.
 - The companion knows six parts of an ESP32 board (camera, speaker, microphone, a strip of 16 LEDs, another board, a switch) and understands commands for them. It does not send them to a board yet.
 
+### Fixed
+
+- The companion answered almost only from the Tirukkural, because a translated book gets more points than one that isn't yet. Every book now has its turn, and a question can name any book in the library, such as "the Yoga Sutra" or "the Katha Upanishad".
+- An update of the companion now brings its newer books. Before, only the first start did.
+
 ## 0.5.3
 
 ### Added
