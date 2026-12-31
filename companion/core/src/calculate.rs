@@ -176,10 +176,10 @@ impl Calculations {
         vec![Self::read(include_str!("../../calculations/suryasiddhanta.json")).expect("a test checks the calculations in the app")]
     }
 
-    /// The calculation that a sentence asks for. More words win.
+    /// The calculation that a sentence asks for. More words win. "Sunsign" is the same as "sun sign".
     pub fn find(&self, list: &[String]) -> Option<&Calculation> {
         let has = |need: &String| list.iter().any(|word| word == need || (!need.is_ascii() && word.starts_with(need.as_str())));
-        let size = |tool: &Calculation| tool.asks.iter().filter(|need| !need.is_empty() && need.iter().all(has)).map(Vec::len).max();
+        let size = |tool: &Calculation| tool.asks.iter().filter(|need| !need.is_empty() && (need.iter().all(has) || list.contains(&need.concat()))).map(Vec::len).max();
         // On a tie the first one wins.
         self.tools.iter().rev().filter_map(|tool| Some((size(tool)?, tool))).max_by_key(|(size, _)| *size).map(|(_, tool)| tool)
     }

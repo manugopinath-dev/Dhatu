@@ -11,6 +11,7 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 - The companion knows six parts of an ESP32 board (camera, speaker, microphone, a strip of 16 LEDs, another board, a switch) and understands commands for them. It does not send them to a board yet.
 - "Do you know astrology?" turns the companion to the books of a subject, until you ask for all books. It knows astronomy, astrology, mathematics, Ayurveda, the Ramayana, the Gita, the Mahabharata and the Tirukkural.
 - The companion does calculations of the Suryasiddhanta: weekday, tithi, nakshatra, yoga, Sun and Moon signs, average places of three planets, the size of the Earth and the length of the Kali age. Every step shows its numbers and its verse.
+- "Sunsign", "moonsign" and "birthstar" work as one word too. "What is my sunsign" without a date asks for the date of birth.
 
 ### Fixed
 

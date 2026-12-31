@@ -178,6 +178,10 @@ impl Companion {
         let date = match date {
             Some(Err(message)) => return Ok(Some(Reply::Problem { message })),
             Some(Ok(date)) => date,
+            // "My sun sign" is about a birthday, never about today.
+            None if tool.date && ["my", "मेरा", "मेरी", "என்", "எனது"].iter().any(|my| list.iter().any(|word| word == my)) => {
+                return Ok(Some(Reply::Problem { message: "Please add your date of birth, such as 15 August 1947.".into() }));
+            }
             None if tool.date && self.today.is_none() => return Ok(Some(Reply::Problem { message: format!("Please say for which date, as in \"{}\".", tool.ask) })),
             None => today,
         };

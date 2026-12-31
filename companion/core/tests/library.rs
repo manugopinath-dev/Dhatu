@@ -171,11 +171,14 @@ fn works_out_what_the_book_tells() {
         ("calculate the weekday of 15 August 1947", "15 August 1947 is a Friday."),
         ("which weekday was 15/8/1947", "15 August 1947 is a Friday."),
         ("which weekday is tomorrow", "1 January 2027 is a Friday."),
+        ("My dateof birth is 20th Feb 1990, what is my sunsign", "On 20 February 1990 the Sun is in Kumbha (Aquarius)."),
+        ("my birthday is Feb 20th, 1990. what is my sun sign", "On 20 February 1990 the Sun is in Kumbha (Aquarius)."),
         ("இன்று நட்சத்திரம் என்ன", "On 31 December 2026 the Moon is in Hasta."),
     ] {
         let Reply::Calculation { worked, .. } = companion.say(text).unwrap() else { panic!("{text}") };
         assert_eq!(worked.answer, answer, "{text}");
     }
+    assert!(matches!(companion.say("what is my sunsign").unwrap(), Reply::Problem { .. }), "today is not the birthday");
     assert!(matches!(companion.say("nakshatra on 31 February 2020").unwrap(), Reply::Problem { .. }));
     assert!(!matches!(companion.say("what do the books say about the earth's size").unwrap(), Reply::Calculation { .. }));
     // Without the book there is no source, so there is no number.
