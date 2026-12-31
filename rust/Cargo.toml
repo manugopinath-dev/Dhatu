@@ -1,0 +1,18 @@
+[package]
+name = "dhatu"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "A small intent engine built on Sanskrit grammar. The Rust port of the npm package of the same name."
+repository = "https://github.com/manugopinath-dev/Dhatu"
+homepage = "https://www.manugopinath.in/dhatu"
+publish = false
+
+[dependencies]
+fancy-regex = "0.14"
+indexmap = { version = "2", features = ["serde"] }
+miniz_oxide = "0.8"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+unicode-normalization = "0.1"

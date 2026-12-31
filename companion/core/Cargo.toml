@@ -1,0 +1,17 @@
+[package]
+name = "companion-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[dependencies]
+dhatu = { path = "../../rust" }
+regex = "1"
+# "bundled" brings SQLite with full text search, so every phone has the same one.
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+serde_json = "1"

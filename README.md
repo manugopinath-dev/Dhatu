@@ -332,6 +332,10 @@ The C++ reads text only. For speech, add something that turns it into text. It l
 
 Verbs, words and numbers come from `src` with every `npm run build`, and after every merge. The tests compare both versions, so a change to how Dhatu decides can't pass until the C++ does the same.
 
+## In Rust, and on a phone
+
+[`rust/`](rust) has Dhatu for Rust programs. It decides like the TypeScript, and a test compares the two. [`companion/`](companion) is the start of a phone app that uses it: it answers questions about ancient books in English, Hindi and Tamil, on the phone itself.
+
 ## How well does it work?
 
 All results are on sentences that Dhatu had never seen. Run `npm run data` and `npm run bench` to repeat them.

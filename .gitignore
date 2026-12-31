@@ -2,3 +2,4 @@ node_modules
 dist
 bench/data
 train/data
+target
