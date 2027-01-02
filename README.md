@@ -381,5 +381,6 @@ A new verb is one line, and a very good first contribution. [CONTRIBUTING.md](CO
 - Pāṇini, for the *Aṣṭādhyāyī*, and Frank Rosenblatt, for the perceptron (1958).
 - [MASSIVE](https://github.com/alexa/massive) by Amazon and [BANKING77](https://github.com/PolyAI-LDN/task-specific-datasets) by PolyAI, both CC BY 4.0, for the test sentences. `examples/assistant.skill.txt` is trained on MASSIVE, and `examples/devices.skill.txt` partly.
 - [NLP.js](https://github.com/axa-group/nlp.js), which showed how far small models go in Node.
+- [@joyfunc](https://x.com/joyfunc/status/2139270392791662903), who found that the full stop changed a name, fixed in 0.5.4: "Changing only the full stop gave me three different values for “to”. […] Should all three give just “Asha”?"
 
 Made by [Manu Gopinath](https://www.manugopinath.in) with Claude. [MIT license](LICENSE).
