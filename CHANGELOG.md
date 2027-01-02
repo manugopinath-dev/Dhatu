@@ -2,6 +2,12 @@
 
 What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- 144 tests for names in many scripts, with different sentence endings, and for requests that say not to send. Contributed by Jace Li ([@joyfunc on X](https://x.com/joyfunc)).
+
 ## 0.5.5
 
 ### Fixed
