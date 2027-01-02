@@ -50,6 +50,13 @@ test('reads signs of other scripts inside a sentence too', () => {
   for (const name of ['Dr. Rao', "O'Brien", 'asha@example.com', 'Node.js', 'team-a']) assert.equal(read(`Send the report to ${name}।`).roles.sampradana, name)
 })
 
+test('an English request with a Devanagari name still reads the English verb, with or without the grammar', () => {
+  for (const grammar of [undefined, epics]) {
+    assert.equal(read('Send the report to आशा', grammar).root, 'preṣ')
+    assert.equal(read('Send the report to आशा।', grammar).roles.sampradana, 'आशा')
+  }
+})
+
 test('finds the receiver before the thing', () => {
   assert.deepEqual(read('Can you please send Priya the report').roles, { sampradana: 'Priya', karma: 'the report' })
 })

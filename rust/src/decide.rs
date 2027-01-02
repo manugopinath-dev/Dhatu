@@ -45,7 +45,11 @@ pub fn read(text: &str) -> Reading {
 
 /// "Send Priyā the report" has a Sanskrit letter, but an English verb.
 fn sanskrit_of(text: &str) -> Option<Reading> {
-    if DEVANAGARI.is_match(text) || read_english(text).root.is_none() { read_sanskrit(text) } else { None }
+    if !DEVANAGARI.is_match(text) && read_english(text).root.is_some() {
+        return None;
+    }
+    // A Sanskrit reading counts only when it has a verb. "Send the report to आशा" has an English verb.
+    read_sanskrit(text).filter(|reading| reading.root.is_some())
 }
 
 /// Decides which tool a request needs, without a network or an LLM.

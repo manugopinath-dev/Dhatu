@@ -2,7 +2,7 @@ import { readEnglish } from './english.ts'
 import type { Grammar } from './grammar.ts'
 import { rank } from './learn.ts'
 import type { Reading } from './reading.ts'
-import { readSanskrit } from './sanskrit.ts'
+import { readSanskrit, SANSKRIT_ROOTS } from './sanskrit.ts'
 import type { Skill, Tool } from './skill.ts'
 import { clean, features } from './text.ts'
 
@@ -28,7 +28,15 @@ export function read(text: string, grammar?: Grammar): Reading {
 }
 
 /** "Send Priyā the report" has a Sanskrit letter, but an English verb. */
-const sanskritOf = (text: string, grammar?: Grammar) => (/\p{Script=Devanagari}/u.test(text) || !readEnglish(text).root ? readSanskrit(text, grammar) : null)
+// A Sanskrit reading counts only when it has a verb. "Send the report to आशा" has Devanagari but an English verb, so it is English.
+const sanskritOf = (text: string, grammar?: Grammar) => {
+  const english = readEnglish(text)
+  if (!/\p{Script=Devanagari}/u.test(text) && english.root) return null
+  const reading = readSanskrit(text, grammar)
+  // With the grammar, any word can look like a verb, so "report" was read as one. Only a known Sanskrit root counts against an English verb.
+  if (!reading?.root || (english.root && !SANSKRIT_ROOTS.has(reading.root))) return null
+  return reading
+}
 
 /** Decides which tool a request needs, without a network or an LLM. */
 export function decide(skill: Skill, text: string, grammar?: Grammar): Decision {

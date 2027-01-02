@@ -4,6 +4,10 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 
 ## Unreleased
 
+### Fixed
+
+- "Send the report to आशा" said "no tool is needed" when the grammar was loaded, because a Devanagari name sent the whole sentence down the Sanskrit path. An English verb with a Devanagari name is read as English again, with or without the grammar.
+
 ### Added
 
 - Dhatu in Rust, in `rust/`. It decides, learns and reads packed skills like the TypeScript, and a test compares the two. `talk` and the grammar from `dhatu/epics` aren't in it yet. The npm package is the same as before.
