@@ -36,7 +36,7 @@ const TIME = [
   String.raw`\d{1,2}:\d{2}`,
 ].join('|')
 // "at ten" and "on the seventh" are times only after these words, and only when nothing follows that they count.
-const BARE = `(?:(?:at|by|until|for) ${NUMBER}(?: ${NUMBER})?|on the ${ORDINAL})(?=$|[.,!?]| (?:and|on|in|at|from|to|for|with|please|tomorrow|today|tonight|every|this|next)\\b)`
+const BARE = `(?:(?:at|by|until|for) ${NUMBER}(?: ${NUMBER})?|on the ${ORDINAL})(?=$|[.,!?;]| (?:and|on|in|at|from|to|for|with|please|tomorrow|today|tonight|every|this|next)\\b)`
 const WHEN = new RegExp(`\\b(?:(?:(?:at|on|by|for|from|in|until|before|after) )?(?:${TIME})(?:'s)?|${BARE})(?!\\w)`, 'gi')
 const LEADING = /^(?:at|on|by|for|from|in) /i
 const TRAILING = /\s+(?:please|thanks|thank you|now|google|alexa|siri|olly)\W*$/i
@@ -54,11 +54,10 @@ const REMINDERS = /\b(?:don't|dont|do not|must not|should not|never) forget\b|\b
 
 const tidy = (text: string) => text.replace(/^[\s,.;:!?]+|[\s,.;:!?]+$/g, '').replace(/\s+/g, ' ')
 
-/** Reads one English request: the verb first, and then what each part of the sentence does for it. */
+/** Reads one English request, after `clean`: the verb first, and then what each part of the sentence does for it. */
 export function readEnglish(text: string): Reading {
   const times: string[] = []
   const rest = text
-    .replaceAll('’', "'")
     .replace(WHEN, (match) => {
       times.push(tidy(match).replace(LEADING, ''))
       return ' ⏱ '

@@ -49,6 +49,16 @@ test('takes more than it asked for, and keeps it when the question is still open
   assert.deepEqual(hear('remind me', 'after lunch').inputs.when, 'after lunch')
 })
 
+test('signs around an answer are not part of it', () => {
+  for (const end of ['.', '।', ' ।', '。', '！', ';', ' .', '…', '.”']) {
+    assert.deepEqual(hear('send the invoice', `Asha${end}`).inputs, { ...INVOICE, to: 'Asha' }, end)
+    assert.deepEqual(hear('send the invoice', `a friend from school${end}`).inputs, { ...INVOICE, to: 'a friend from school' }, end)
+    assert.equal(hear('send the invoice', `no${end}`).action, 'stop', end)
+    assert.equal(hear('send the invoice', `never mind${end}`).action, 'stop', end)
+    assert.equal(hear('send the invoice', `I don’t know${end}`).action, 'ask', end)
+  }
+})
+
 test('asks again after something that is no answer', () => {
   for (const answer of ['', '?', 'yes', 'हाँ', 'hmm', "I don't know", 'what is the time', 'what do you mean?']) {
     assert.deepEqual(hear('send the invoice', answer), hear('send the invoice'), answer)

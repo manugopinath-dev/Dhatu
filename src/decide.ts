@@ -4,7 +4,7 @@ import { rank } from './learn.ts'
 import type { Reading } from './reading.ts'
 import { readSanskrit } from './sanskrit.ts'
 import type { Skill, Tool } from './skill.ts'
-import { features } from './text.ts'
+import { clean, features } from './text.ts'
 
 export type Decision = {
   /**
@@ -22,15 +22,19 @@ export type Decision = {
 }
 
 /** Reads what a sentence asks for, in English or Sanskrit. With the grammar from `dhatu/epics`, it reads far more Sanskrit. */
-export const read = (text: string, grammar?: Grammar): Reading => sanskritOf(text, grammar) ?? readEnglish(text)
+export function read(text: string, grammar?: Grammar): Reading {
+  const plain = clean(text)
+  return sanskritOf(plain, grammar) ?? readEnglish(plain)
+}
 
 /** "Send Priyā the report" has a Sanskrit letter, but an English verb. */
 const sanskritOf = (text: string, grammar?: Grammar) => (/\p{Script=Devanagari}/u.test(text) || !readEnglish(text).root ? readSanskrit(text, grammar) : null)
 
 /** Decides which tool a request needs, without a network or an LLM. */
 export function decide(skill: Skill, text: string, grammar?: Grammar): Decision {
-  const sanskrit = sanskritOf(text, grammar)
-  const reading = sanskrit ?? readEnglish(text)
+  const plain = clean(text)
+  const sanskrit = sanskritOf(plain, grammar)
+  const reading = sanskrit ?? readEnglish(plain)
   const byRoot = reading.root ? skill.tools.filter(({ root }) => root === reading.root) : []
 
   // The examples are in another language than a Sanskrit sentence, but its root is the same in every language.
@@ -40,7 +44,7 @@ export function decide(skill: Skill, text: string, grammar?: Grammar): Decision 
     return result(byRoot.length > 1 ? 'ask' : reading.isNegated ? 'stop' : 'call', tool, reading)
   }
 
-  const { label, lead } = rank(skill.weights, features(text), skill.tools.length + 1)
+  const { label, lead } = rank(skill.weights, features(plain), skill.tools.length + 1)
   const tool = skill.tools[label] ?? null
   // When the verb points to the same tool as the examples do, half the lead is enough.
   const isAgreed = byRoot.length === 1 && byRoot[0] === tool
