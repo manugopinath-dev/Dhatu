@@ -2,6 +2,12 @@
 
 What changed in Dhatu, newest first. Versions follow [semantic versioning](https://semver.org).
 
+## 0.5.5
+
+### Fixed
+
+- "Send the report to आशा" said "no tool is needed" when the grammar was loaded, because a Devanagari name sent the whole sentence down the Sanskrit path. An English verb with a Devanagari name is read as English again, with or without the grammar.
+
 ## Unreleased
 
 ### Fixed
