@@ -63,6 +63,8 @@ class Words {
         c &= 0x3F >> more;
         while (more-- && (*s & 0xC0) == 0x80) c = c << 6 | (*s++ & 0x3F);
       }
+      // Nobody sees these, but copied text has them
+      if (c == 0x200B || c == 0x200E || c == 0x200F || c == 0x2060 || c == 0xFEFF) continue;
       if (c == 0x2019) c = '\'';
       if (c > 0xFFFF) c = ' ';  // Emoji
       uint16_t second = 0;

@@ -19,6 +19,8 @@ What changed in Dhatu, newest first. Versions follow [semantic versioning](https
 
 ### Fixed
 
+- "Send the report to Asha।" and "Asha。" kept the sign in the name, and so did "Asha ।", "Asha！", "Asha…" and a whole sentence in quotes. Every sentence now goes through one cleaning step first, which knows the full stops, commas and quotes of other scripts, spaces before them, and invisible letters from copied text. So names, places, times ("at ten।"), verbs ("turn the light off।") and the answers in `talk` are all read from clean text. TypeScript, Rust and C++ do the same.
+  - Double quotes are no longer part of an input: `play "Hello"` gives Hello.
 - The companion answered almost only from the Tirukkural, because a translated book gets more points than one that isn't yet. Every book now has its turn, and a question can name any book in the library, such as "the Yoga Sutra" or "the Katha Upanishad".
 - An update of the companion now brings its newer books. Before, only the first start did.
 

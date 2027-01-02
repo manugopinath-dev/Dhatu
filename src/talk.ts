@@ -1,6 +1,7 @@
 import { decide, inputsOf, read, type Decision } from './decide.ts'
 import type { Grammar } from './grammar.ts'
 import type { Skill, Source, Tool } from './skill.ts'
+import { clean } from './text.ts'
 
 /** What Dhatu wants to know. */
 export type Question = {
@@ -81,7 +82,7 @@ export function talk(skill: Skill, options: TalkOptions = {}): Talk {
   let waiting = options.waiting && toolOf(options.waiting.tool) ? options.waiting : null
 
   function say(text: string): Turn {
-    const said = text.replaceAll('’', "'").trim()
+    const said = clean(text)
     const tool = waiting && toolOf(waiting.tool)
     if (!waiting || !tool) return start(said)
     if (CANCEL.test(said)) return stop(tool, said)
@@ -214,9 +215,8 @@ function merge(tool: Tool, inputs: Record<string, string>, asked: string | null,
     return merged
   }
   // Another verb belongs to the answer, as in "water the plants" after "Remind: what?"
-  const whole = answer.replace(/[\s.!?]+$/, '')
   if (reading.root && asked) {
-    const value = takes(tool, asked, 'time') ? reading.time : whole
+    const value = takes(tool, asked, 'time') ? reading.time : answer
     return value ? { ...merged, [asked]: value } : merged
   }
 
@@ -235,7 +235,7 @@ function merge(tool: Tool, inputs: Record<string, string>, asked: string | null,
   }
   if (!asked || (isAllUsed && Object.hasOwn(added, asked))) return { ...merged, ...added }
   // Words that fit nowhere belong to the answer, as in "a friend from school". A time only answers "when?".
-  const isWholeAnswer = isTime ? LOOSE_TIME.test(whole) : parts.some(([source]) => source !== 'time')
-  if (isWholeAnswer) return { ...merged, [asked]: whole }
+  const isWholeAnswer = isTime ? LOOSE_TIME.test(answer) : parts.some(([source]) => source !== 'time')
+  if (isWholeAnswer) return { ...merged, [asked]: answer }
   return { ...merged, ...added }
 }

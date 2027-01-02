@@ -9,7 +9,7 @@ use crate::learn::rank;
 use crate::reading::Reading;
 use crate::sanskrit::read_sanskrit;
 use crate::skill::{Skill, Source, Tool};
-use crate::text::features;
+use crate::text::{clean, features};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -39,7 +39,8 @@ static DEVANAGARI: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{Script=Dev
 
 /// Reads what a sentence asks for, in English or Sanskrit.
 pub fn read(text: &str) -> Reading {
-    sanskrit_of(text).unwrap_or_else(|| read_english(text))
+    let text = clean(text);
+    sanskrit_of(&text).unwrap_or_else(|| read_english(&text))
 }
 
 /// "Send Priyā the report" has a Sanskrit letter, but an English verb.
@@ -49,9 +50,10 @@ fn sanskrit_of(text: &str) -> Option<Reading> {
 
 /// Decides which tool a request needs, without a network or an LLM.
 pub fn decide(skill: &Skill, text: &str) -> Decision {
-    let sanskrit = sanskrit_of(text);
+    let text = clean(text);
+    let sanskrit = sanskrit_of(&text);
     let is_sanskrit = sanskrit.is_some();
-    let reading = sanskrit.unwrap_or_else(|| read_english(text));
+    let reading = sanskrit.unwrap_or_else(|| read_english(&text));
     let by_root: Vec<usize> = match &reading.root {
         Some(_) => (0..skill.tools.len()).filter(|&i| skill.tools[i].root == reading.root).collect(),
         None => Vec::new(),
@@ -67,7 +69,7 @@ pub fn decide(skill: &Skill, text: &str) -> Decision {
         };
     }
 
-    let (label, lead) = rank(|feature| skill.weights.get(feature), &features(text), skill.tools.len() + 1);
+    let (label, lead) = rank(|feature| skill.weights.get(feature), &features(&text), skill.tools.len() + 1);
     // When the verb points to the same tool as the examples do, half the lead is enough.
     let needed = if by_root == [label] { skill.sure_from >> 1 } else { skill.sure_from };
     let tool = skill.tools.get(label);

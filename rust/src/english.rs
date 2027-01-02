@@ -44,7 +44,7 @@ static WHEN: LazyLock<Regex> = LazyLock::new(|| {
     ]
     .join("|");
     // "at ten" and "on the seventh" are times only after these words, and only when nothing follows that they count.
-    let bare = format!(r"(?:(?:at|by|until|for) {NUMBER}(?: {NUMBER})?|on the {ORDINAL})(?=$|[.,!?]| (?:and|on|in|at|from|to|for|with|please|tomorrow|today|tonight|every|this|next)\b)");
+    let bare = format!(r"(?:(?:at|by|until|for) {NUMBER}(?: {NUMBER})?|on the {ORDINAL})(?=$|[.,!?;]| (?:and|on|in|at|from|to|for|with|please|tomorrow|today|tonight|every|this|next)\b)");
     regex(&format!(r"\b(?:(?:(?:at|on|by|for|from|in|until|before|after) )?(?:{time})(?:'s)?|{bare})(?!\w)"))
 });
 static LEADING: LazyLock<Regex> = LazyLock::new(|| regex("^(?:at|on|by|for|from|in) "));
@@ -110,11 +110,10 @@ fn tokens_of(text: &str) -> Vec<String> {
     tokens
 }
 
-/// Reads one English request: the verb first, and then what each part of the sentence does for it.
+/// Reads one English request, after `clean`: the verb first, and then what each part of the sentence does for it.
 pub fn read_english(text: &str) -> Reading {
     let mut times: Vec<String> = Vec::new();
-    let text = text.replace('’', "'");
-    let rest = WHEN.replace_all(&text, |found: &Captures| {
+    let rest = WHEN.replace_all(text, |found: &Captures| {
         times.push(LEADING.replace(&tidy(&found[0]), "").into_owned());
         format!(" {CLOCK} ")
     });

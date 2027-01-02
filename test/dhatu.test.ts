@@ -20,6 +20,36 @@ test('reads the verb and the roles of an English request', () => {
   assert.equal(isNegated, false)
 })
 
+test('signs at the end of a sentence never stay in a name, a place or a time', () => {
+  const ends = ['', '.', '।', '॥', '。', '｡', '．', '۔', '…', '...', '!', '！', '?', '？', '؟', ';', '；', '؛', ':', '：', ',', '，', '、', '،', '?!', '।।', '."', '.”', '。」', '\u200B', '.\uFEFF']
+  for (const end of ends.flatMap((sign) => [sign, ` ${sign}`, `${sign} `, ` ${sign}\n`, `\u00A0${sign}`])) {
+    const named = JSON.stringify(end)
+    assert.deepEqual(read(`Send the report to Asha${end}`).roles, { karma: 'the report', sampradana: 'Asha' }, named)
+    assert.deepEqual(read(`Send Asha${end}`).roles, { karma: 'Asha' }, named)
+    assert.deepEqual(read(`Turn on the lamp in the kitchen${end}`).roles, { karma: 'the lamp', adhikarana: 'the kitchen' }, named)
+    assert.deepEqual(read(`Get the parcel from Ravi${end}`).roles, { karma: 'the parcel', apadana: 'Ravi' }, named)
+    assert.equal(read(`Turn the light off${end}`).root, 'nirvāp', named)
+    for (const time of ['ten', '5 pm', '5:30']) {
+      const reading = read(`Call Asha at ${time}${end}`)
+      assert.deepEqual([reading.roles, reading.time], [{ karma: 'Asha' }, time], `${time} ${named}`)
+    }
+    assert.deepEqual(read(`रामाय पुस्तकं देहि${end}`).roles, { sampradana: 'rāma', karma: 'pustaka' }, named)
+  }
+})
+
+test('reads signs of other scripts inside a sentence too', () => {
+  assert.deepEqual(read('“Send the report to Asha.”').roles, { karma: 'the report', sampradana: 'Asha' })
+  assert.deepEqual(read('Send the report to "Asha"').roles, { karma: 'the report', sampradana: 'Asha' })
+  assert.deepEqual(read('Send the report，to Asha，please。').roles, { karma: 'the report', sampradana: 'Asha' })
+  assert.deepEqual(read('Send the report to Asha।Thanks').roles, { karma: 'the report', sampradana: 'Asha' })
+  assert.equal(read('Call Asha at 5：30。').time, '5:30')
+  assert.deepEqual([read('Call Asha at ten । and Ravi').time, read('Call Asha at ten; then Ravi').time], ['ten', 'ten'])
+  // The same name, typed with the mark apart from its letter
+  assert.equal(read('Send the report to Jose\u0301。').roles.sampradana, 'José')
+  // These belong to the name
+  for (const name of ['Dr. Rao', "O'Brien", 'asha@example.com', 'Node.js', 'team-a']) assert.equal(read(`Send the report to ${name}।`).roles.sampradana, name)
+})
+
 test('finds the receiver before the thing', () => {
   assert.deepEqual(read('Can you please send Priya the report').roles, { sampradana: 'Priya', karma: 'the report' })
 })

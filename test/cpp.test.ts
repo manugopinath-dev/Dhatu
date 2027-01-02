@@ -72,7 +72,7 @@ test('C++ knows every verb, its forms and "not" like TypeScript', { skip }, () =
 test('C++ cuts every alphabet into words like TypeScript', { skip }, () => {
   const odd = [
     'CAFÉ cafe\u0301 Ünïcode', 'क़लम क\u093cलम ड़ र\u093c', 'നമസ്കാരം കഥ', 'வணக்கம் கதை', 'হ্যালো গল্প', 'ਗੱਲ ਸੁਣੋ', 'કહાની', 'తెలుగు కథ',
-    'don’t stop 🙂 now', 'ŚRĪ ṚTA ĀNAYA', '१० मिनट', '½ cup', 'naïve\tco-operate', ' ', 'a', 'I', '...', "'", 'ÀÉÎÕÜ ŽŠČ ĳ', 'scheduling stopped making brought lights',
+    'don’t stop 🙂 now', 'ŚRĪ ṚTA ĀNAYA', '१० मिनट', '½ cup', 'naïve\tco-operate', 'As\u200Bha\uFEFF', ' ', 'a', 'I', '...', "'", 'ÀÉÎÕÜ ŽŠČ ĳ', 'scheduling stopped making brought lights',
   ]
   const tools = { story: ['tell me a story', 'कहानी सुनाओ', ...odd.slice(0, 11)], light: ['turn the lights off', 'switch on the lamp', ...odd.slice(11)], call: ['call my brother', 'phone home', 'please ring ravi'] }
   compare(Object.keys(tools), { tools, other: ['what is this', 'nothing much'] }, [...odd, ...odd.map((text) => `${text} story`), 'tell stories', 'lights'])
@@ -116,6 +116,15 @@ test('C++ asks for what a tool needs, waits, and goes on', { skip }, () => {
   // Two choices in one answer are a doubt too.
   assert.equal(values('start the pump', 'north or south').question, 'Which field?')
   assert.deepEqual(hear(['w\t2\tWho is there?'], ['open the gate', 'what?', "It's Meera"]).map((turn) => `${turn.action}${turn.text}`), ['ask', 'ask', "callIt's Meera"])
+})
+
+test('C++ keeps the signs around an answer out of it', { skip }, () => {
+  for (const end of ['.', '।', ' ।', '。', '！', ' .', '…', '.”', ';', '\u200B']) {
+    const [, answer] = hear(['w\t2\tWho is there?'], ['open the gate', `“Meera${end}`])
+    assert.deepEqual([answer!.action, answer!.text], ['call', 'Meera'], end)
+    assert.equal(hear(['w\t2\tWho is there?'], ['open the gate', `no${end}`])[1]!.action, 'stop', end)
+  }
+  assert.equal(hear(['w\t2\tWho is there?'], ['open the gate', 'आशा।'])[1]!.text, 'आशा')
 })
 
 test('C++ lets a running tool ask', { skip }, () => {

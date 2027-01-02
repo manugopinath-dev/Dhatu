@@ -187,7 +187,7 @@ class Talk {
     find(answer);
     if (!values[asked].isKnown && needOf(tool, asked)->kind == TEXT && isAnswer(answer)) {
       values[asked].isKnown = true;
-      copy(values[asked].text, answer);
+      copyAnswer(values[asked].text, answer);
     }
     return values[asked].isKnown ? goOn() : askAgain();
   }
@@ -303,11 +303,11 @@ class Talk {
   }
   // The text without its first words, and without the signs between them
   static const char *after(const char *text, int words) {
-    auto isPart = [](char c) { return (c & 0x80) || c == '\'' || (c >= '0' && c <= '9') || ((c | 32) >= 'a' && (c | 32) <= 'z'); };
+    auto isPart = [](const char *at) { char c = *at; return ((c & 0x80) && !signAt(at)) || c == '\'' || (c >= '0' && c <= '9') || ((c | 32) >= 'a' && (c | 32) <= 'z'); };
     for (; *text; words--) {
-      while (*text && !isPart(*text)) text++;
+      while (*text && !isPart(text)) text += signAt(text) ? signAt(text) : 1;
       if (!words) break;
-      while (*text && isPart(*text)) text++;
+      while (*text && isPart(text)) text++;
     }
     return text;
   }
@@ -352,6 +352,32 @@ class Talk {
     bool isUnsure = (w.count > 1 && w.is(0, "not") && w.is(1, "sure")) || (w.count > 1 && w.is(0, "no") && w.is(1, "idea"))
       || (w.count > 2 && w.is(0, "i") && w.is(1, "don't") && w.is(2, "know")) || (w.count > 2 && w.is(0, "i'm") && w.is(1, "not") && w.is(2, "sure"));
     return !isHum && !isUnsure;
+  }
+
+  // The length of a full stop, comma, quote or other sign that stands here, in any script. 0 if there is none.
+  static int signAt(const char *text) {
+    static const char *const SIGNS[] = {".", ",", "!", "?", ";", ":", "\"", "।", "॥", "。", "｡", "۔", "…", "！", "？", "؟", "；", "؛", "，", "、", "､", "،", "：", "．",
+      "“", "”", "„", "«", "»", "「", "」", "『", "』", "\u200B", "\u200E", "\u200F", "\u2060", "\uFEFF"};
+    for (const char *sign : SIGNS) {
+      int n = 0;
+      while (sign[n] && text[n] == sign[n]) n++;
+      if (!sign[n]) return n;
+    }
+    return 0;
+  }
+  static bool isSpace(char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
+
+  // The answer without the signs and spaces around it: "Asha।" is Asha
+  template <int SIZE> static void copyAnswer(char (&to)[SIZE], const char *from) {
+    while (isSpace(*from) || signAt(from)) from += isSpace(*from) ? 1 : signAt(from);
+    copy(to, from);
+    int end = 0;
+    for (int i = 0; to[i];) {
+      int sign = signAt(to + i);
+      if (!sign && !isSpace(to[i])) end = i + 1;
+      i += sign ? sign : 1;
+    }
+    to[end] = 0;
   }
 
   void add(const char *text) {
