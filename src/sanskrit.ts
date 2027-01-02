@@ -50,6 +50,9 @@ const VERBS: Record<string, string> = {
   gam: 'gaccha gacchatu gacchati',
   parivṛt: 'parivartaya parivartayatu parivartayati',
 }
+/** The roots that Dhatu knows in Sanskrit without a grammar. */
+export const SANSKRIT_ROOTS: ReadonlySet<string> = new Set(Object.keys(VERBS))
+
 const ROOT_OF = new Map(Object.entries(VERBS).flatMap(([root, forms]) => forms.split(' ').map((form) => [form, root] as const)))
 
 /** Singular case endings of the two most common kinds of noun: rāma and patra (-a), and mālā (-ā). */
